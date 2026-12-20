@@ -1,0 +1,35 @@
+function Main.main 2
+call Test.input 0
+pop local 0
+label WT1
+push local 0
+push constant 0
+gt
+not
+if-goto WE1
+call Test.input 0
+call Fixed.fromInt 1
+call Test.output 1
+pop temp 0
+call Test.input 0
+call Fixed.toInt 1
+call Test.output 1
+pop temp 0
+call Test.input 0
+call Test.input 0
+call Fixed.fromRatio 2
+call Test.output 1
+pop temp 0
+call Test.input 0
+call Fixed.print 1
+pop temp 0
+call Output.println 0
+pop temp 0
+push local 0
+push constant 1
+sub
+pop local 0
+goto WT1
+label WE1
+push constant 0
+return

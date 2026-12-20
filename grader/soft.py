@@ -31,7 +31,7 @@ def grade_soft(lesson, lessons_dir: Path, seed: int):
     try:
         return fn(lesson, lessons_dir / lesson.path, root, rng)
     except ToolError as e:
-        r = _result(lesson.soft.starters[0] if lesson.soft.starters else lesson.id)
+        r = _result(lesson.soft.starters[0] if lesson.soft.starters else f"lesson {lesson.id}")
         r.status = FAIL
         r.checks.append(("toolchain", False, str(e)))
         return [r]
@@ -233,3 +233,173 @@ GRADERS: dict[str, Callable] = {
     "asm": grade_asm_program,
     "vmtranslator": grade_vm_translator,
 }
+
+
+# ------------------------------------------------------------------ Jack lessons
+
+HARNESS = Path(__file__).resolve().parent / "harness"
+_COMPILED: dict = {}
+
+
+def harness_vm(lesson_id: str) -> dict[str, str]:
+    d = HARNESS / lesson_id
+    return {f.stem: f.read_text() for f in sorted(d.glob("*.vm"))}
+
+
+def student_vm(jack_dir: Path, root: Path) -> dict[str, str]:
+    """Compile every class in lessons/jack with the student's compiler (cached per run)."""
+    from .toolchain import compile_jack
+    srcs = {f.stem: f.read_text() for f in sorted(jack_dir.glob("*.jack"))}
+    key = (str(root), tuple(sorted(srcs.items())))
+    if key not in _COMPILED:
+        _COMPILED[key] = compile_jack(srcs, root)
+    return _COMPILED[key]
+
+
+def func_owner() -> dict[str, str]:
+    from .specs import LESSONS
+    out = {}
+    for l in LESSONS:
+        if l.soft is not None:
+            for f in l.soft.params.get("owns", ()):
+                out[f] = l.id
+    return out
+
+
+def _lid(x):
+    return tuple(int(p) for p in x.split("."))
+
+
+def run_harness(lesson_id, student: dict | None, inputs, overrides=(), limit=50_000_000, weights=None,
+                keyboard=0, harness=None):
+    """Run a lesson's test program. student=None runs it on the course references only."""
+    from .jackref import all_builtins
+    from .vm import VM
+    files = dict(harness or harness_vm(lesson_id))
+    if student:
+        for k, v in student.items():
+            if k not in files:
+                files[k] = v
+    vm = VM(files, builtins=all_builtins(), overrides=set(overrides), limit=limit,
+            weights=weights, inputs=inputs)
+    vm.keyboard = keyboard
+    vm.run()
+    return vm
+
+
+def _show(v):
+    return f"{R.signed(v)} ({R.from_q88(v):g} as Q8.8)"
+
+
+def compare_runs(want, got) -> str | None:
+    if got.outputs != want.outputs:
+        for i, (w, g) in enumerate(zip(want.outputs, got.outputs)):
+            if w != g:
+                ctx = ", ".join(str(R.signed(x)) for x in want.outputs[max(0, i - 3):i])
+                return (f"output number {i + 1}: expected {_show(w)}, got {_show(g)}"
+                        + (f"\n      (the outputs before it: {ctx})" if ctx else ""))
+        return f"expected {len(want.outputs)} outputs, got {len(got.outputs)}"
+    wt, gt = "".join(want.text), "".join(got.text)
+    if wt != gt:
+        return f"printed text differs:\n      expected: {wt[:200]!r}\n      got:      {gt[:200]!r}"
+    return None
+
+
+def grade_jack(lesson, here: Path, root: Path, rng):
+    from .jacksrc import defined_functions, todo_functions
+    from .runner import FAIL, PASS
+    from .vm import VMError
+    p = lesson.soft.params
+    jack_dir = here.parent.parent / "jack"
+    res = _result(p.get("name") or ", ".join(sorted({f.split(".")[0] + ".jack" for f in p["owns"]})))
+    todo = todo_functions(jack_dir)
+    defined = defined_functions(jack_dir)
+    owns = p["owns"] or p.get("needs", [])
+    unfinished = [f for f in owns if f in todo or f not in defined]
+    if owns and len(unfinished) == len(owns):
+        return [res]
+    res.status = FAIL
+    if unfinished:
+        res.checks.append(("finished", False, "still TODO: " + ", ".join(unfinished)))
+        return [res]
+    student = student_vm(jack_dir, root)
+    owner = func_owner()
+    earlier = {f for f, l in owner.items() if _lid(l) < _lid(lesson.id)}
+    base_over = {f for f in todo if f in owner}  # unfinished course functions use the reference
+    used_ref = sorted(f for f in base_over if f in earlier)
+    cases_pub = p["cases"](random.Random(1), True)
+    cases_hid = p["cases"](rng, False)
+
+    def attempt(over):
+        for label, cases in (("public tests", cases_pub), ("hidden tests", cases_hid)):
+            for i, inp in enumerate(cases):
+                want = run_harness(lesson.id, None, inp, limit=p.get("limit", 50_000_000),
+                                   weights=p.get("weights"))
+                try:
+                    got = run_harness(lesson.id, student, inp, over, limit=p.get("limit", 50_000_000),
+                                      weights=p.get("weights"))
+                except VMError as e:
+                    return label, f"test {i + 1}: {e}"
+                msg = compare_runs(want, got)
+                if not msg and p.get("check"):
+                    msg = p["check"](got, want, inp, label)
+                if msg:
+                    return label, f"test {i + 1} of {len(cases)}: {msg}"
+        return None
+
+    fail = attempt(base_over)
+    if fail is None:
+        res.checks.append(("public tests", True, f"{len(cases_pub)} passed"))
+        res.checks.append(("hidden tests", True, f"{len(cases_hid)} passed"))
+        res.status = PASS
+    else:
+        res.checks.append((fail[0], False, fail[1]))
+        mine_earlier = sorted(f for f in earlier if f in defined and f not in todo)
+        if mine_earlier and not p.get("noblame") and attempt(base_over | set(mine_earlier)) is None:
+            lessons = sorted({owner[f] for f in mine_earlier}, key=_lid)
+            guilty = [l for l in lessons
+                      if attempt(base_over | {f for f in mine_earlier if owner[f] == l}) is None]
+            res.blame = [f"your lesson {l} functions" for l in (guilty or lessons)]
+    if used_ref:
+        res.used_reference = used_ref
+    return [res]
+
+
+def grade_jack_compiler(lesson, here: Path, root: Path, rng):
+    from .runner import FAIL, PASS
+    from .toolchain import compile_jack
+    from .vm import VMError
+    res = _result("Jack compiler")
+    if not command("jack_compiler", root):
+        return [res]
+    res.status = FAIL
+    src = (HARNESS / lesson.id / "Main.jack").read_text()
+    vm_text = compile_jack({"Main": src}, root)["Main"]
+    cmds = {l.split("//")[0].strip() for l in vm_text.splitlines()}
+    missing = [c for c in ("fmul", "relu", "exp", "recip", "rsqrt", "rand") if c not in cmds]
+    calls = sorted({c for c in cmds if c.startswith("call Fixed.")})
+    if missing or calls:
+        res.checks.append(("intrinsics", False, (f"Main.vm has no {', '.join(missing)} command. " if missing else "")
+                           + (f"It still has {', '.join(calls)}" if calls else "")))
+        return [res]
+    res.checks.append(("intrinsics", True, "all six Fixed calls compile to single VM commands"))
+    for label, cases in (("public tests", lesson.soft.params["cases"](random.Random(1), True)),
+                         ("hidden tests", lesson.soft.params["cases"](rng, False))):
+        for i, inp in enumerate(cases):
+            want = run_harness(lesson.id, None, inp)
+            try:
+                got = run_harness(lesson.id, None, inp, harness={"Main": vm_text})
+            except VMError as e:
+                res.checks.append((label, False, f"test {i + 1}: {e}"))
+                return [res]
+            msg = compare_runs(want, got)
+            if msg:
+                res.checks.append((label, False, f"test {i + 1}: {msg}"))
+                return [res]
+        res.checks.append((label, True, f"{len(cases)} passed"))
+    res.status = PASS
+    return [res]
+
+
+GRADERS["jack"] = grade_jack
+GRADERS["jackcompiler"] = grade_jack_compiler

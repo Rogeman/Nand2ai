@@ -40,7 +40,11 @@ def _print_result(res, out):
         if c.used_reference:
             out.append("      note: used the course's reference version of "
                        + ", ".join(c.used_reference) + " (yours isn't finished yet)")
-        if c.blame:
+        if c.blame and c.blame[0].startswith("your lesson"):
+            out.append("      >>> This lesson passes when the course's reference versions of "
+                       + ", ".join(c.blame) + " are used instead of yours.")
+            out.append("      >>> The bug is probably in that earlier code, not in this lesson's.")
+        elif c.blame:
             out.append("      >>> This chip passes when the course's reference version of "
                        + ", ".join(c.blame) + " are used instead of yours.")
             out.append("      >>> The bug is probably in your earlier chip, not in this one.")

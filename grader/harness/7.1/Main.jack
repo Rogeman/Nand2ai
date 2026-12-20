@@ -1,0 +1,21 @@
+// nand2AI lesson 7.1 test program. Your compiler must turn every Fixed.xxx
+// call below into a single VM command.
+class Main {
+    function void main() {
+        var int n, a, b;
+        let n = Test.input();
+        while (n > 0) {
+            let a = Test.input();
+            let b = Test.input();
+            do Test.output(Fixed.mul(a, b));
+            do Test.output(Fixed.relu(a));
+            do Test.output(Fixed.exp(a));
+            do Test.output(Fixed.recip(b));
+            do Test.output(Fixed.rsqrt(b));
+            do Test.output(Fixed.rand());
+            do Test.output(Fixed.mul(Fixed.relu(a), Fixed.exp(-b)) + 1);
+            let n = n - 1;
+        }
+        return;
+    }
+}

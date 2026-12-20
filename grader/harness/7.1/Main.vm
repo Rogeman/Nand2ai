@@ -1,0 +1,55 @@
+function Main.main 3
+call Test.input 0
+pop local 0
+label WT1
+push local 0
+push constant 0
+gt
+not
+if-goto WE1
+call Test.input 0
+pop local 1
+call Test.input 0
+pop local 2
+push local 1
+push local 2
+fmul
+call Test.output 1
+pop temp 0
+push local 1
+relu
+call Test.output 1
+pop temp 0
+push local 1
+exp
+call Test.output 1
+pop temp 0
+push local 2
+recip
+call Test.output 1
+pop temp 0
+push local 2
+rsqrt
+call Test.output 1
+pop temp 0
+rand
+call Test.output 1
+pop temp 0
+push local 1
+relu
+push local 2
+neg
+exp
+fmul
+push constant 1
+add
+call Test.output 1
+pop temp 0
+push local 0
+push constant 1
+sub
+pop local 0
+goto WT1
+label WE1
+push constant 0
+return

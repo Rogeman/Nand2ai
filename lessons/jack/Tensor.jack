@@ -1,0 +1,92 @@
+// This file is part of nand2AI, lessons 7.3 to 7.6.
+// File name: Tensor.jack
+
+/**
+ * A 2-D array of Q8.8 numbers (a 1-D tensor has one row).
+ *
+ * Keep these three fields, in this order: the course's reference functions
+ * (which the grader uses in place of any function you haven't finished) work
+ * on the same objects. data holds rows * cols values, row by row: element
+ * (i, j) is data[i * cols + j].
+ *
+ * Replace each "// TODO" body with your code. You may add helper functions,
+ * methods and static variables, but no more fields.
+ */
+class Tensor {
+    field int rows, cols;
+    field Array data;
+
+    /** Lesson 7.3: a new rows x cols tensor of zeros. */
+    constructor Tensor new(int r, int c) {
+        // TODO lesson 7.3
+        return this;
+    }
+
+    /** Lesson 7.3: frees the tensor and its data. */
+    method void dispose() {
+        // TODO lesson 7.3
+        return;
+    }
+
+    /** Lesson 7.3 */
+    method int rows() {
+        // TODO lesson 7.3
+        return 0;
+    }
+
+    /** Lesson 7.3 */
+    method int cols() {
+        // TODO lesson 7.3
+        return 0;
+    }
+
+    /** Lesson 7.3: element (i, j). */
+    method int get(int i, int j) {
+        // TODO lesson 7.3
+        return 0;
+    }
+
+    /** Lesson 7.3: sets element (i, j) to v. */
+    method void set(int i, int j, int v) {
+        // TODO lesson 7.3
+        return;
+    }
+
+    /** Lesson 7.3: a new tensor this + b (16-bit wrapping add). b has the same shape,
+     *  or one row, which is then added to every row. */
+    method Tensor add(Tensor b) {
+        // TODO lesson 7.3
+        return null;
+    }
+
+    /** Lesson 7.3: a new tensor with every element multiplied by s (Fixed.mul). */
+    method Tensor scale(int s) {
+        // TODO lesson 7.3
+        return null;
+    }
+
+    /** Lesson 7.3: a new tensor, the transpose of this one. */
+    method Tensor transpose() {
+        // TODO lesson 7.3
+        return null;
+    }
+
+    /** Lessons 7.4 and 7.5: a new tensor this x b. Each element is the exact sum of the
+     *  products, in 32 bits, rounded once to Q8.8 (round half up, saturate), as the MXU does. */
+    method Tensor matmul(Tensor b) {
+        // TODO lesson 7.4
+        return null;
+    }
+
+    /** Lesson 7.6: a new tensor with softmax applied to each row (see the lesson for the exact steps). */
+    method Tensor softmax() {
+        // TODO lesson 7.6
+        return null;
+    }
+
+    /** Lesson 7.6: the column of the largest element of row i (the first one if there is a tie). */
+    method int argmax(int i) {
+        // TODO lesson 7.6
+        return 0;
+    }
+}
