@@ -1,6 +1,6 @@
 # nand2AI: Building an AI computer from first principles
 
-The full course outline. **Module 1 is built and playable** (see the [main README](../README.md)); modules 2 to 12 are specified here and not built yet.
+The full course outline. **All 12 modules are built** (see the [main README](../README.md)): each lesson has a README, starter files and an automatic grader. This document is the overview; where a lesson README and this outline differ in detail, the README is the contract.
 
 ## What nand2AI is
 
@@ -10,7 +10,7 @@ The goal is understanding, not performance. Every building block of a modern AI 
 
 **Prerequisite:** nand2tetris Parts I and II (projects 1–12). nand2AI starts from your finished Hack computer, assembler, VM translator, Jack compiler and Jack OS.
 
-**The capstone:** a character-level transformer of about 4,000 parameters, trained offline, stored in a weight ROM, and run on your Hack-AI computer in the CPU emulator. It prints new words one character at a time, for example invented village names that sound Asturian.
+**The capstone:** a character-level transformer of 3,968 parameters, trained offline on a list of first names, stored in a weight ROM, and run on your Hack-AI computer: the grader boots your own `ComputerAI` and then runs your compiled program to the end. It writes new names one character at a time.
 
 **Course structure**
 
@@ -24,15 +24,16 @@ nand2AI keeps the nand2tetris contract: every chip is HDL built from chips you a
 
 **Tools**
 
-- The nand2tetris Hardware Simulator, CPU Emulator and VM Emulator (desktop or the online IDE at nand2tetris.org).
-- Your own toolchain from nand2tetris, written in any language, which you extend here.
-- Python with NumPy for two jobs only: the bit-exact reference model that generates `.cmp` files, and offline training in module 11.
+- The course grader, `python3 -m grader`: an HDL simulator, a Hack-AI CPU emulator and a VM emulator in plain Python, plus a bit-exact reference of every chip and library function.
+- The nand2tetris Hardware Simulator, CPU Emulator and VM Emulator, optional, for trying things by hand (the HDL lessons ship `.tst` and `.cmp` files for them).
+- Your own toolchain from nand2tetris, written in any language, which you extend here and name in `toolchain.json`.
+- Python with NumPy for offline training in module 11.
 
 **Tests**
 
 Every lesson ends with one deliverable that the course grades automatically. Expected outputs come from a Python reference that reproduces Hack-AI’s fixed-point rounding exactly, so results must match bit for bit, not “approximately”. The next section describes the grading.
 
-**One allowed generator.** Lookup-table ROMs (module 3) and the weight ROM (lesson 11.5) have hundreds of constant entries. You write a script that generates their HDL or ROM image, the way a real ROM is burned by a programmer rather than wired by hand. Nothing else is generated.
+**One allowed generator.** Lookup-table ROMs (module 3) and the weight ROM (lesson 11.5) have hundreds of constant entries. You write a script that generates their HDL or ROM image, the way a real ROM is burned by a programmer rather than wired by hand. Nothing else is generated. The 4K-word `WeightROM` itself is a course builtin chip, like `ROM32K`, because its contents come from a file.
 
 **Number format: Q8.8 fixed point**
 
@@ -65,7 +66,7 @@ The matrix unit is reached through memory-mapped registers, the same way Hack re
 
 **Memory budget**
 
-Hack has 32K words of instruction ROM but only 16K words of data RAM, and the Jack heap gets about 14K of that. Model weights therefore live in a separate 4K-word weight ROM that only the matrix unit and a read port can see, as on a real accelerator. Activations and the KV cache live in RAM.
+Hack has 32K words of instruction ROM but only 16K words of data RAM, and the Jack heap gets about 14K of that. Model weights therefore live in a separate 4K-word weight ROM behind a read port (write an address to WADDR, read WDATA), as on a real accelerator. The model copies them into the heap once; activations and the KV cache live in RAM too.
 
 The tiny transformer that fits:
 
@@ -75,11 +76,11 @@ The tiny transformer that fits:
 | Position embedding | 16 positions × 16 | 256 |
 | Attention Q, K, V, O | 4 × 16 × 16 | 1,024 |
 | MLP | 16 → 64 → 16, with biases | 2,128 |
-| RMSNorm gains | 2 × 16 | 32 |
+| RMSNorm gains | 3 × 16 (two in the block, one final) | 48 |
 | Output layer | tied to token embedding | 0 |
-| **Total** |  | **3,952** |
+| **Total** |  | **3,968** |
 
-The 32K instruction ROM is the other tight limit: the Jack OS plus the inference program must fit. Expect to optimise your VM translator’s output along the way.
+The 32K instruction ROM is the other tight limit: the Jack OS plus the inference program must fit. The grader keeps only the functions reachable from `Sys.init` and replaces the OS's `Output` with a text-free one; with a plain nand2tetris VM translator the course solution then takes about 27,000 words.
 
 ## How lessons work
 
@@ -90,7 +91,7 @@ The course is 58 lessons in 12 modules. Each lesson takes one to three evenings,
 1. **Reading:** one or two pages on the idea, with a worked example.
 2. **Starter kit:** stub files with the exact interface (chip pins, function signatures, file names) and a set of public tests you can run locally.
 3. **Deliverable:** the file or files named in the lesson table. Nothing else is graded.
-4. **Autograder:** you submit, and within minutes you get pass or fail per test, plus the first failing line.
+4. **Autograder:** `python3 -m grader <lesson>` gives pass or fail per test, plus the first failing value.
 
 **Submitting**
 
@@ -108,11 +109,11 @@ Each student works in their own fork of the course repository. Running `python3 
 
 | Deliverable | Run by | Passes when |
 | --- | --- | --- |
-| `.hdl` chip | nand2tetris Hardware Simulator with a `.tst` script | Output table equals the `.cmp` file |
-| `.asm` program | Your assembler, then the CPU Emulator with a `.tst` script | RAM cells equal expected values |
-| Assembler, VM translator or compiler change | Run on test inputs, output run in the CPU or VM Emulator | Output files are valid and programs produce expected RAM |
-| `.jack` class | Reference Jack compiler, then the VM Emulator with a test program | RAM or screen memory equals the reference |
-| `.py` script | pytest | Numeric checks pass (bit-exact, gradient check or loss target) |
+| `.hdl` chip | The grader's HDL simulator, with public and hidden test vectors | Every output equals the reference chip's |
+| `.asm` program | Your assembler, then the grader's Hack-AI emulator | RAM cells equal expected values |
+| Assembler, VM translator or compiler change | Run on public and generated inputs, output run in the Hack-AI or VM emulator | Output identical to the reference, or programs produce the expected values |
+| `.jack` class | Your Jack compiler, then the grader's VM emulator with a course test program | Every output equals the same test program run on the course's reference classes |
+| `.py` script | Imported by the grader | Numeric checks pass (float reference, gradient check or loss target) |
 
 **Not getting stuck**
 
@@ -158,8 +159,8 @@ Goal: give the hardware eˣ, 1/x, 1/√x and a random-number source.
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
 | 3.1 Generating a ROM | `lutgen.py` plus the `SquareLUT.hdl` it generates (16 entries) | Generated chip passes; the script also produces correct tables for hidden functions |
-| 3.2 Exponential | `ExpLUT.hdl`: eˣ for x in \[−8, 0), 256 entries | Sampled points and both range edges against the reference |
-| 3.3 Division and roots | `RecipLUT.hdl` (1/s, s in \[1, 32\]), `RSqrtLUT.hdl` (1/√x) | Sampled points and range edges |
+| 3.2 Exponential | `ExpROM.hdl` (generated, 256 entries) and `ExpLUT.hdl`: eˣ for x in \[−8, 0) | All 65,536 inputs against the reference |
+| 3.3 Division and roots | `RecipROM.hdl`, `RSqrtROM.hdl` (generated), `RecipLUT.hdl` (1/x), `RSqrtLUT.hdl` (1/√x), normalising the input by powers of two | All 65,536 inputs against the reference |
 | 3.4 Pseudo-randomness | `LFSR16.hdl`: shift register with XOR feedback and a `seed` input | First 100 outputs for two seeds; period of 65,535 |
 
 You’ll understand: how chips approximate expensive functions, why softmax subtracts the maximum first, and where a model’s “randomness” comes from.
@@ -174,7 +175,7 @@ Goal: multiply 4 × 4 matrices in hardware the way a TPU does.
 | 4.2 A 2 × 2 grid | `Systolic2x2.hdl` | 2 × 2 products with hand-skewed inputs; partial sums per cycle |
 | 4.3 Skewing the inputs | `Skew4.hdl`: delay lines that stagger row i by i clocks | Output timing for a full 4 × 4 input |
 | 4.4 The full array | `SystolicArray4x4.hdl` | Identity × B = B, hidden random tiles, result ready after 10 clocks |
-| 4.5 The MXU | `MXU.hdl`: array plus tile buffers, `start`, `done` and result registers | Back-to-back tiles; `done` raised on the right cycle |
+| 4.5 The MXU | `MXU.hdl`: array plus tile registers, a control register (fresh or accumulating product) and `done` | Back-to-back and accumulating tiles; `done` raised on the right cycle |
 
 You’ll understand: why moving data matters as much as arithmetic, and why everything in AI is turned into matrix products.
 
@@ -187,7 +188,7 @@ Goal: attach all the new hardware to Hack without breaking a single original pro
 | 5.1 Decoding new instructions | `AIDecode.hdl`: recognises the `110` prefix and its operation bits | Every opcode, plus every original C-instruction passed through unchanged |
 | 5.2 The extended ALU | `ALUAI.hdl`: routes inputs to `FMul`, `ReLU16`, the LUTs or the LFSR | Each new operation; the original `ALU.tst` still passes |
 | 5.3 The CPU | `CPUAI.hdl` | New `CPUAI.tst`; the original `CPU.tst` still passes |
-| 5.4 Memory map and weights | `WeightROM.hdl`, `MemoryAI.hdl`: MXU registers and weight port above 24576 | Reads and writes at every range boundary; screen and keyboard unchanged |
+| 5.4 Memory map and weights | `MemoryAI.hdl`: RNG seed, weight port and MXU registers above 24576, with the course's builtin `WeightROM` | Reads and writes at every range boundary; screen and keyboard unchanged |
 | 5.5 The computer | `ComputerAI.hdl` | Original `Add`, `Max` and `Rect` programs, plus a hidden program that runs one MXU tile |
 
 You’ll understand: how an accelerator is attached to a general-purpose CPU, and the cost of moving data between them.
@@ -216,11 +217,11 @@ Goal: a small NumPy for Hack-AI, with matrix products on the MXU.
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
 | 7.1 Compiler intrinsics | Your Jack compiler: `Fixed.mul`, `Fixed.relu` and the others compile to single VM commands | Generated VM contains the commands, not calls; test programs give correct results |
-| 7.2 Fixed-point numbers in Jack | `Fixed.jack`: `fromInt`, `toInt`, `fromParts`, `print` | RAM results and printed decimals match the reference |
-| 7.3 Tensors | `Tensor.jack`: `new`, `get`, `set`, `add`, `scale`, `dispose` for 1-D and 2-D shapes | Results bit-exact; heap is back to its start size after `dispose` |
+| 7.2 Fixed-point numbers in Jack | `Fixed.jack`: `fromInt`, `toInt`, `fromRatio`, `print` | Results and printed decimals match the reference |
+| 7.3 Tensors | `Tensor.jack`: `new`, `get`, `set`, `add` (with row broadcast), `scale`, `transpose`, `dispose` | Results bit-exact; heap is back to its start size after `dispose` |
 | 7.4 Matrix product in software | `Tensor.matmul` as a plain loop | Hidden shapes up to 16 × 64, bit-exact |
 | 7.5 Matrix product on the MXU | `Tensor.matmul` split into 4 × 4 tiles fed to the MXU | Same results as 7.4, within a clock-cycle budget the software loop cannot meet |
-| 7.6 Row operations | `Tensor.softmax`, `Tensor.rmsnorm`, `Tensor.argmax` | Bit-exact on hidden inputs, including all-equal and very negative rows |
+| 7.6 Row operations | `Tensor.softmax`, `Tensor.argmax` | Bit-exact on hidden inputs, including all-equal, saturated and very negative rows |
 
 You’ll understand: what a tensor library like NumPy or PyTorch does underneath: memory layout, tiling, and dispatching work to an accelerator.
 
@@ -234,7 +235,7 @@ Goal: prove learning can happen on your own hardware, with backpropagation writt
 | 8.2 The chain rule | `Value.backward()`: reverse topological order over the graph | Gradients of hidden expressions with shared nodes against the reference |
 | 8.3 Activation and loss | `Value.relu`, `Value.tanh` (via `EXP`), mean squared error | Gradients and loss values |
 | 8.4 Neurons and layers | `Neuron.jack`, `Layer.jack`, `MLP.jack` | Forward pass and parameter gradients of a fixed 2–2–1 network |
-| 8.5 Training | `TrainXOR.jack`: the training loop, with Q4.12 if Q8.8 stalls | After the run, all four XOR cases are on the correct side of 0.5; loss printed to screen falls |
+| 8.5 Training | `TrainXOR.jack`: the training loop | After the run, all four XOR cases are on the correct side of 0.5; the printed loss falls |
 
 You’ll understand: backpropagation as plain bookkeeping, and why training needs more precision than inference.
 
@@ -248,11 +249,11 @@ Goal: one causal attention head running on Hack-AI.
 
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
-| 9.1 From characters to vectors | `Embed.jack`: token row plus position row | Vectors for hidden strings |
-| 9.2 Queries, keys and values | `QKV.jack`: three `matmul`s against weight tensors | Q, K and V for hidden inputs and weights |
-| 9.3 Attention scores | `Scores.jack`: Q · Kᵀ × 1/4, future positions masked | Scores matrix; masked entries never reach softmax |
-| 9.4 The full head | `Attention.jack`: softmax per row, multiply by V, project with O | Output for a 4-token and a 16-token sequence |
-| 9.5 The KV cache | `Attention.step()`: computes one new position using cached K and V | Step-by-step results equal full recomputation at every position |
+| 9.1 From characters to vectors | `Embed.jack`: characters to tokens, token row plus position row | Every token; vectors for hidden sequences and tables |
+| 9.2 Queries, keys and values | `Attention.new`, `Attention.qkv`: three `matmul`s against weight tensors | Q, K and V for hidden inputs and weights |
+| 9.3 Attention scores | `Attention.scores`: Q · Kᵀ × 1/4, future positions masked | Scores matrix, masked entries exactly −128 |
+| 9.4 The full head | `Attention.forward`: causal softmax per row, multiply by V, project with O | Output for a 4-token, a 16-token and a hidden-length sequence |
+| 9.5 The KV cache | `Attention.reset`, `Attention.step`: one new position using cached K and V | Step-by-step results equal full recomputation at every position |
 
 You’ll understand: what attention computes, why the 1/√d scaling and the mask exist, and what a KV cache saves.
 
@@ -262,10 +263,10 @@ Goal: the complete model forward pass, reading weights from the weight ROM.
 
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
-| 10.1 Normalisation | `RMSNorm.jack` using `RSQRT` | Bit-exact on hidden vectors, including near-zero ones |
-| 10.2 The MLP | `MLP.jack`: 16 → 64 → 16 with ReLU | Output for hidden inputs and weights |
-| 10.3 The block | `Block.jack`: x + Attention(RMSNorm(x)), then x + MLP(RMSNorm(x)) | Output; residual path verified by zeroing attention weights |
-| 10.4 The model | `Model.jack`: embed, block, final norm, logits via the tied embedding, weights from `WeightROM` | 32 logits for each position, with a course-supplied random-weight ROM |
+| 10.1 Normalisation | `RMSNorm.jack` using `RSQRT` | Bit-exact on hidden vectors, including near-zero and huge ones |
+| 10.2 The feed-forward network | `FeedForward.jack`: 16 → 64 → 16 with ReLU | Output for hidden inputs and weights |
+| 10.3 The block | `Block.jack`: x + Attention(RMSNorm(x)), then x + FeedForward(RMSNorm(x)) | Output, whole and step by step; residual path verified by zeroing W_O |
+| 10.4 The model | `Model.jack`: embed, block, final norm, logits via the tied embedding, weights from `WeightROM` | 32 logits for each position, whole and step by step, with course-made random-weight ROMs |
 
 You’ll understand: the architecture behind GPT-style models, at a size where every number can be printed.
 
@@ -275,11 +276,11 @@ Goal: train the model in floating point, then shrink it to Q8.8 without losing w
 
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
-| 11.1 The model in NumPy | `model.py`: forward pass of the same architecture | Logits match the float reference on hidden weights (tolerance 1e-5) |
-| 11.2 The backward pass | `grads.py`: gradients for every parameter, by hand | Numerical gradient check on random weights |
-| 11.3 Training | `train.py` plus `weights.npz`, trained on the course word list | Held-out loss below the course target |
-| 11.4 Quantization | `quantize.py`: float weights to Q8.8, with quantization-aware fine-tuning if needed | Quantized held-out loss within the course margin of your float loss |
-| 11.5 Burning the ROM | `romgen.py` plus `weights.rom` in the layout `Model.jack` expects | Reference model fed your ROM gives the logits your `model.py` predicts after quantization |
+| 11.1 The model in NumPy | `model.py`: forward pass of the same architecture | Logits match the float reference on random weights (tolerance 1e-5) |
+| 11.2 The backward pass | `grads.py`: loss and gradients for every parameter, by hand | Loss equal to the reference; numerical gradient check on random weights |
+| 11.3 Training | `train.py` plus `weights.npz`, trained on the course's list of first names | Held-out loss below 2.20 nats per character (a bigram model scores 2.34) |
+| 11.4 Quantization | `quantize.py`: float weights to Q8.8, with quantization-aware fine-tuning if needed | The bit-exact Q8.8 model's held-out loss within 0.05 of your float loss |
+| 11.5 Burning the ROM | `romgen.py` plus `weights.rom` in the layout `Model.jack` expects | Every word equals your quantized weights in the agreed layout |
 
 You’ll understand: what training a language model involves, why quantization works at all, and that a model file is a block of numbers in an agreed layout.
 
@@ -289,10 +290,10 @@ Goal: the full machine, from NAND gates to a computer that writes.
 
 | Lesson | Turn in | Auto-test checks |
 | --- | --- | --- |
-| 12.1 Greedy decoding | `Generate.jack`: always pick the highest-scoring character | First 10 words equal the reference’s greedy output |
-| 12.2 Sampling | `Sample.jack`: softmax with temperature, draw with `RAND` | With a fixed seed, sampled characters match the reference exactly |
-| 12.3 On screen | `Generate.jack` printing each character as it is produced, a key press reseeds | Screen memory after 10 words with a fixed seed equals the reference |
-| 12.4 Final submission | `ComputerAI.hdl`, your `weights.rom`, the compiled program | The grader boots your whole machine and checks 10 words for two seeds against the reference running your weights |
+| 12.1 Greedy decoding | `Generate.complete`: always pick the highest-scoring character | Completions of hidden prompts equal the reference's |
+| 12.2 Sampling | `Sample.jack`: softmax with temperature, draw with `RAND` | With fixed seeds, every pick matches the reference exactly |
+| 12.3 On screen | `Generate.words`, `Generate.run`: print each character as it is produced and log it in RAM; a key press seeds the generator | Printed text and the RAM log equal the reference |
+| 12.4 Final submission | Your OS, plus your `ComputerAI.hdl`, toolchain, Jack library and `weights.rom` | The grader builds the program with your toolchain, boots it on your ComputerAI, then runs it to the end and checks the words for two keys against the reference running your weights |
 
 You’ll understand: the whole path from a NAND gate to a machine that writes, and that sampling and “creativity” are a random number and a division.
 
@@ -319,10 +320,10 @@ Read it bottom up: Part I is chips, Part II makes them programmable, Part III tu
 | II: Software stack | 6–8 | 4–6 weeks | Fitting the Jack code in 32K words of ROM |
 | III: Models | 9–12 | 6–8 weeks | Bit-exact match with the Python reference |
 
-**Open questions**
+**Settled while building:** the weight ROM is a builtin chip and the LUT ROMs are generated HDL. Q8.8 is enough for inference: the course model's quantized loss is within 0.001 nats of its float loss. On-chip training (module 8) stays in Q8.8 for the tiny XOR network.
 
-- Do the LUT ROMs and the 4K weight ROM run at an acceptable speed in the Hardware Simulator, or should they be built-in chips for the emulator only?
-- Is Q8.8 enough for the trained model, or does inference also need Q4.12 for some layers?
+**Open question**
+
 - Should the course be published (for example on zonalibre.org) with starter files and test scripts, like nand2tetris?
 
 **Resources**
