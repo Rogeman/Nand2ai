@@ -1,0 +1,15 @@
+// This file is part of nand2AI, lesson 1.2.
+// File name: Inc32.hdl
+
+/**
+ * 32-bit incrementer: out = in + 1 (mod 2^32).
+ * Allowed parts: nand2tetris chips, Add32.
+ */
+
+CHIP Inc32 {
+    IN inHi[16], inLo[16];
+    OUT outHi[16], outLo[16];
+
+    PARTS:
+    // Put your code here:
+}

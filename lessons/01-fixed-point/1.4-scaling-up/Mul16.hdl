@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 1.4.
+// File name: Mul16.hdl
+
+/**
+ * 16 x 16 -> 32-bit unsigned multiplier: out = a * b.
+ * The product is split as outHi (bits 16..31) and outLo (bits 0..15).
+ * Allowed parts: nand2tetris chips, Mul8, Add32, Inc32.
+ */
+
+CHIP Mul16 {
+    IN a[16], b[16];
+    OUT outHi[16], outLo[16];
+
+    PARTS:
+    // Put your code here:
+}

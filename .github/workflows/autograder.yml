@@ -1,0 +1,24 @@
+name: autograder
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the course files
+        run: python3 -m grader --selftest
+      - name: Test the grader
+        run: python3 -m unittest discover -s tests -v
+      - name: Grade your lessons
+        run: python3 -m grader --summary summary.md
+      - name: Summary
+        if: always()
+        run: test -f summary.md && cat summary.md >> "$GITHUB_STEP_SUMMARY" || true

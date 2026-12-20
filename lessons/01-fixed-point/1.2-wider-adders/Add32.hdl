@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 1.2.
+// File name: Add32.hdl
+
+/**
+ * 32-bit adder: out = a + b (mod 2^32).
+ * A 32-bit number travels on two 16-bit buses: xHi holds bits 16..31,
+ * xLo holds bits 0..15. (The nand2tetris simulators allow at most 16-bit pins.)
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP Add32 {
+    IN aHi[16], aLo[16], bHi[16], bLo[16];
+    OUT outHi[16], outLo[16];
+
+    PARTS:
+    // Put your code here:
+}

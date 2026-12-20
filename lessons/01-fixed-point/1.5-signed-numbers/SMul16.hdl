@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 1.5.
+// File name: SMul16.hdl
+
+/**
+ * Signed 16 x 16 -> 32-bit multiplier.
+ * a and b are two's complement numbers; out is their exact product as a
+ * 32-bit two's complement number (outHi = bits 16..31, outLo = bits 0..15).
+ * Allowed parts: nand2tetris chips, Mul8, Mul16, Add32, Inc32.
+ */
+
+CHIP SMul16 {
+    IN a[16], b[16];
+    OUT outHi[16], outLo[16];
+
+    PARTS:
+    // Put your code here:
+}

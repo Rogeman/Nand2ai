@@ -1,0 +1,19 @@
+// This file is part of nand2AI, lesson 1.6.
+// File name: Sat32to16.hdl
+
+/**
+ * Q16.16 -> Q8.8 with saturation.
+ * in (inHi:inLo) is a 32-bit two's complement Q16.16 number.
+ * If bits 23..31 are all equal, out = bits 8..23 of in.
+ * Otherwise the value doesn't fit: out = 0x7FFF (+127.996) if in is positive,
+ * 0x8000 (-128) if in is negative.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP Sat32to16 {
+    IN inHi[16], inLo[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,15 @@
+// This file is part of nand2AI, lesson 1.6.
+// File name: FMul.hdl
+
+/**
+ * Q8.8 x Q8.8 -> Q8.8 multiplier: out = a * b, rounded down, saturated.
+ * Allowed parts: nand2tetris chips and your Module 1 chips.
+ */
+
+CHIP FMul {
+    IN a[16], b[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}
