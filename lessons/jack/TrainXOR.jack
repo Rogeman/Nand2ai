@@ -1,0 +1,12 @@
+// This file is part of nand2AI, lesson 8.5.
+// File name: TrainXOR.jack
+
+class TrainXOR {
+
+    /** Lesson 8.5: build the MLP with the lesson's starting parameters, train it on
+     *  the four XOR cases, print the loss now and then, and return the trained MLP. */
+    function MLP run() {
+        // TODO lesson 8.5
+        return null;
+    }
+}

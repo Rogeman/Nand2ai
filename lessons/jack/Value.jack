@@ -1,0 +1,106 @@
+// This file is part of nand2AI, lessons 8.1 to 8.3.
+// File name: Value.jack
+
+/**
+ * A scalar in a computation graph: a Q8.8 value, its gradient, and how it was made.
+ *
+ * Keep these fields, in this order (the course's reference functions use them):
+ *   data  the value
+ *   grad  d(output)/d(this value), filled in by backward()
+ *   a, b  the inputs of the operation that made this value (null if unused)
+ *   op    0 parameter, 1 add, 2 mul, 3 relu, 4 tanh, 6 constant
+ *   mark  free for you to use, e.g. as a "visited" flag in backward(); leave it 0 afterwards
+ *
+ * Replace each "// TODO" body with your code. You may add helpers, but no more fields.
+ */
+class Value {
+    field int data, grad;
+    field Value a, b;
+    field int op, mark;
+
+    /** Lesson 8.1: a parameter (op 0) holding x, with grad 0. */
+    constructor Value new(int x) {
+        // TODO lesson 8.1
+        return this;
+    }
+
+    /** Lesson 8.1: a constant (op 6) holding x, with grad 0. freeGraph() frees constants, not parameters. */
+    function Value const(int x) {
+        // TODO lesson 8.1
+        return null;
+    }
+
+    /** Lesson 8.1 */
+    method int data() {
+        // TODO lesson 8.1
+        return 0;
+    }
+
+    /** Lesson 8.1 */
+    method int grad() {
+        // TODO lesson 8.1
+        return 0;
+    }
+
+    /** Lesson 8.1 */
+    method void setData(int x) {
+        // TODO lesson 8.1
+        return;
+    }
+
+    /** Lesson 8.1 */
+    method void setGrad(int g) {
+        // TODO lesson 8.1
+        return;
+    }
+
+    /** Lesson 8.1: a new Value this + o (op 1, a = this, b = o). */
+    method Value add(Value o) {
+        // TODO lesson 8.1
+        return null;
+    }
+
+    /** Lesson 8.1: a new Value this * o with Fixed.mul (op 2, a = this, b = o). */
+    method Value mul(Value o) {
+        // TODO lesson 8.1
+        return null;
+    }
+
+    /** Lesson 8.1 (8.3 adds two cases): apply this node's local rule once, adding to the
+     *  grads of its inputs. See the lesson for the exact formulas. */
+    method void step() {
+        // TODO lesson 8.1
+        return;
+    }
+
+    /** Lesson 8.2: set this grad to 1.0 and call step() on every node of the graph below,
+     *  each one after all the nodes that use it. */
+    method void backward() {
+        // TODO lesson 8.2
+        return;
+    }
+
+    /** Lesson 8.2: free this node and every node below it, except parameters (op 0). */
+    method void freeGraph() {
+        // TODO lesson 8.2
+        return;
+    }
+
+    /** Lesson 8.3: a new Value ReLU(this) (op 3, a = this). */
+    method Value relu() {
+        // TODO lesson 8.3
+        return null;
+    }
+
+    /** Lesson 8.3: a new Value tanh(this) (op 4, a = this), computed as the lesson describes. */
+    method Value tanh() {
+        // TODO lesson 8.3
+        return null;
+    }
+
+    /** Lesson 8.3: mean squared error of n predictions (Values) against n targets (Q8.8 ints). */
+    function Value mse(Array preds, Array targets, int n) {
+        // TODO lesson 8.3
+        return null;
+    }
+}

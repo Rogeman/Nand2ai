@@ -1,0 +1,19 @@
+// This file is part of nand2AI, lesson 8.4.
+// File name: Neuron.jack
+
+/** A neuron: weights and a bias (parameter Values), optionally followed by tanh.
+ *  Design this class as you like; the grader only uses MLP. */
+class Neuron {
+
+    /** Lesson 8.4: n weights from params[offset .. offset+n-1], bias params[offset+n]. */
+    constructor Neuron new(int n, Array params, int offset, boolean nonlin) {
+        // TODO lesson 8.4
+        return this;
+    }
+
+    /** Lesson 8.4: w0*x0 + ... + b (then tanh if nonlin), for an Array of n Values. */
+    method Value call(Array x) {
+        // TODO lesson 8.4
+        return null;
+    }
+}

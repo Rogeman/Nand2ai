@@ -1,0 +1,56 @@
+// nand2AI lesson 8.3 test program: builds expression graphs from the
+// test input, runs backward() and prints every node's gradient.
+// Input: number of graphs; per graph: number of leaves L, their values,
+// number of operations K, then K triples (op, i, j) over earlier nodes
+// (op 1 add, 2 mul, 3 relu, 4 tanh, 5 = mse of nodes i..j against the
+// targets that follow).
+class Main {
+    function void main() {
+        var int n, L, K, i, k, op, x, y, before, cnt;
+        var Array nodes, preds, targets;
+        var Value v;
+        let before = Test.heapUsed();
+        let n = Test.input();
+        while (n > 0) {
+            let L = Test.input();
+            let nodes = Array.new(64);
+            let i = 0;
+            while (i < L) { let nodes[i] = Value.new(Test.input()); let i = i + 1; }
+            let K = Test.input();
+            let k = 0;
+            while (k < K) {
+                let op = Test.input();
+                let x = Test.input();
+                let y = Test.input();
+                if (op = 1) { let v = nodes[x]; let nodes[L + k] = v.add(nodes[y]); }
+                if (op = 2) { let v = nodes[x]; let nodes[L + k] = v.mul(nodes[y]); }
+                if (op = 3) { let v = nodes[x]; let nodes[L + k] = v.relu(); }
+                if (op = 4) { let v = nodes[x]; let nodes[L + k] = v.tanh(); }
+                if (op = 5) {
+                    let cnt = y - x + 1;
+                    let preds = Array.new(cnt);
+                    let targets = Array.new(cnt);
+                    let i = 0;
+                    while (i < cnt) { let preds[i] = nodes[x + i]; let targets[i] = Test.input(); let i = i + 1; }
+                    let nodes[L + k] = Value.mse(preds, targets, cnt);
+                    do preds.dispose();
+                    do targets.dispose();
+                }
+                let k = k + 1;
+            }
+            let v = nodes[L + K - 1];
+            do v.backward();
+            do Test.output(v.data());
+            let i = 0;
+            while (i < (L + K)) { let v = nodes[i]; do Test.output(v.grad()); let i = i + 1; }
+            let v = nodes[L + K - 1];
+            do v.freeGraph();
+            let i = 0;
+            while (i < L) { do Memory.deAlloc(nodes[i]); let i = i + 1; }
+            do nodes.dispose();
+            let n = n - 1;
+        }
+        do Test.output(Test.heapUsed() - before);
+        return;
+    }
+}

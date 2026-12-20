@@ -128,6 +128,95 @@ def c76(rng, public):
     return [[len(rows)] + sum((tensor_in(t) for t in rows), [])]
 
 
+def c81(rng, public):
+    if public:
+        rows = [(1, 384, 640, 256), (2, 384, 640, 256), (2, R.to_q88(-1.5), R.to_q88(4), R.to_q88(0.5)),
+                (3, R.to_q88(3), 0, R.to_q88(2)), (4, 7, 9, 256)]
+    else:
+        rows = [(rng.randint(1, 4), qv(rng), qv(rng), qv(rng, -1024, 1024)) for _ in range(20)]
+    inp = [len(rows)]
+    for r in rows:
+        inp += [v & 0xFFFF for v in r]
+    return [inp]
+
+
+def _graph(rng, ops, leaves, k, mse=False):
+    L = leaves
+    out = [L] + [qv(rng, -768, 768) for _ in range(L)]
+    trip = []
+    for i in range(k):
+        n = L + i
+        op = rng.choice(ops)
+        a = rng.randrange(n)
+        b = rng.randrange(n)
+        if rng.random() < 0.6 and n > L:  # prefer recent nodes so the root reaches most of the graph
+            a = rng.randrange(max(0, n - 3), n)
+        trip.append((op, a, b))
+    if mse:
+        n = L + k
+        cnt = rng.randint(1, min(4, n))
+        lo = rng.randrange(n - cnt + 1)
+        trip.append((5, lo, lo + cnt - 1))
+        targets = [qv(rng, -512, 512) for _ in range(cnt)]
+    out.append(len(trip))
+    for t in trip:
+        out += list(t)
+        if t[0] == 5:
+            out += targets
+    return out
+
+
+def c82(rng, public):
+    if public:
+        # (a + b) * a: a is used twice
+        gs = [[2, 384, 256, 2, 1, 0, 1, 2, 2, 0], [1, 512, 3, 2, 0, 0, 2, 1, 1, 1, 2, 2]]
+    else:
+        gs = [_graph(rng, [1, 2], rng.randint(1, 4), rng.randint(1, 10)) for _ in range(12)]
+    return [[len(gs)] + sum(gs, [])]
+
+
+def c83(rng, public):
+    if public:
+        gs = [[1, 128, 1, 3, 0, 0], [1, 128, 1, 4, 0, 0], [1, 65536 - 256, 2, 4, 0, 0, 3, 1, 1],
+              [2, 300, 400, 1, 5, 0, 1, 256, 0]]
+    else:
+        gs = [_graph(rng, [1, 2, 3, 4], rng.randint(1, 4), rng.randint(1, 8), mse=rng.random() < 0.4)
+              for _ in range(12)]
+    return [[len(gs)] + sum(gs, [])]
+
+
+XOR_INIT = [R.to_q88(v) for v in [0.5, -0.4, 0.1, -0.6, 0.7, 0.2, 0.8, 0.9, -0.1]]
+
+
+def c84(rng, public):
+    sets = [XOR_INIT] if public else [[qv(rng, -512, 512) for _ in range(9)] for _ in range(4)]
+    inp = [len(sets)]
+    for ps in sets:
+        inp += ps
+        for x0, x1, t in [(0, 0, 0), (0, 256, 256), (256, 0, 256), (256, 256, 0)]:
+            inp += [x0, x1, t]
+    return [inp]
+
+
+def check85(got, want, inp, label):
+    preds = [R.signed(v) for v in got.outputs]
+    targets = [0, 1, 1, 0]
+    wrong = [i for i, (p, t) in enumerate(zip(preds, targets)) if (p > 128) != bool(t)]
+    if wrong:
+        return ("after training, the network gets XOR wrong for input(s) "
+                + ", ".join(f"({i // 2}, {i & 1}) -> {preds[i] / 256:.3f}" for i in wrong))
+    import re
+    nums = [float(x) for x in re.findall(r"-?\d+\.\d\d", "".join(got.text))]
+    if len(nums) < 2:
+        return "print the loss (with Fixed.print) at least twice during training"
+    if not nums[-1] < nums[0]:
+        return f"the printed loss doesn't fall: first {nums[0]}, last {nums[-1]}"
+    return None
+
+
+VALUE_81 = ["Value.new", "Value.const", "Value.data", "Value.grad", "Value.setData", "Value.setGrad",
+            "Value.add", "Value.mul", "Value.step"]
+
 TENSOR_73 = ["Tensor.new", "Tensor.dispose", "Tensor.rows", "Tensor.cols", "Tensor.get", "Tensor.set",
              "Tensor.add", "Tensor.scale", "Tensor.transpose"]
 
@@ -135,6 +224,7 @@ TENSOR_73 = ["Tensor.new", "Tensor.dispose", "Tensor.rows", "Tensor.cols", "Tens
 def soft_lessons() -> list[Lesson]:
     M6 = "06-assembler-and-vm"
     M7 = "07-fixed-and-tensor"
+    M8 = "08-autograd"
     return [
         Lesson("6.1", "New mnemonics", f"{M6}/6.1-new-mnemonics", "soft",
                soft=SoftTest("assembler", ["AITest.asm", "AITest.hack"])),
@@ -160,4 +250,18 @@ def soft_lessons() -> list[Lesson]:
                                           "check": check75, "name": "Tensor.jack (speed)", "noblame": True})),
         Lesson("7.6", "Row operations", f"{M7}/7.6-row-operations", "soft",
                soft=SoftTest("jack", [], {"owns": ["Tensor.softmax", "Tensor.argmax"], "cases": c76})),
+    ] + [
+        Lesson("8.1", "One operation, both ways", f"{M8}/8.1-one-operation-both-ways", "soft",
+               soft=SoftTest("jack", [], {"owns": VALUE_81, "cases": c81})),
+        Lesson("8.2", "The chain rule", f"{M8}/8.2-the-chain-rule", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Value.backward", "Value.freeGraph"], "cases": c82})),
+        Lesson("8.3", "Activation and loss", f"{M8}/8.3-activation-and-loss", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Value.relu", "Value.tanh", "Value.mse"], "cases": c83})),
+        Lesson("8.4", "Neurons and layers", f"{M8}/8.4-neurons-and-layers", "soft",
+               soft=SoftTest("jack", [], {"owns": ["MLP.new", "MLP.call", "MLP.param", "MLP.zeroGrad"],
+                                          "cases": c84, "name": "Neuron.jack, Layer.jack, MLP.jack"})),
+        Lesson("8.5", "Training", f"{M8}/8.5-training", "soft",
+               soft=SoftTest("jack", [], {"owns": ["TrainXOR.run"], "cases": lambda rng, pub: [[]],
+                                          "check": check85, "compare": False, "noblame": True,
+                                          "limit": 200_000_000})),
     ]
