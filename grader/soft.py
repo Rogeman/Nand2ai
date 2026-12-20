@@ -409,3 +409,12 @@ def grade_jack_compiler(lesson, here: Path, root: Path, rng):
 
 GRADERS["jack"] = grade_jack
 GRADERS["jackcompiler"] = grade_jack_compiler
+
+
+def _register_python():
+    from .pygrade import GRADERS as PY, grade_python
+    for k in PY:
+        GRADERS[k] = grade_python
+
+
+_register_python()

@@ -365,6 +365,7 @@ def soft_lessons() -> list[Lesson]:
     M8 = "08-autograd"
     M9 = "09-attention"
     M10 = "10-transformer"
+    M11 = "11-training"
     return [
         Lesson("6.1", "New mnemonics", f"{M6}/6.1-new-mnemonics", "soft",
                soft=SoftTest("assembler", ["AITest.asm", "AITest.hack"])),
@@ -425,4 +426,15 @@ def soft_lessons() -> list[Lesson]:
                                           "cases": c103})),
         Lesson("10.4", "The model", f"{M10}/10.4-the-model", "soft",
                soft=SoftTest("jack", [], {"owns": MODEL_104, "cases": c104})),
+    ] + [
+        Lesson("11.1", "The model in NumPy", f"{M11}/11.1-the-model-in-numpy", "soft",
+               soft=SoftTest("pymodel", [], {"name": "model.py"})),
+        Lesson("11.2", "The backward pass", f"{M11}/11.2-the-backward-pass", "soft",
+               soft=SoftTest("pygrads", [], {"name": "grads.py"})),
+        Lesson("11.3", "Training", f"{M11}/11.3-training", "soft",
+               soft=SoftTest("pytrain", [], {"name": "train.py, weights.npz"})),
+        Lesson("11.4", "Quantization", f"{M11}/11.4-quantization", "soft",
+               soft=SoftTest("pyquant", [], {"name": "quantize.py"})),
+        Lesson("11.5", "Burning the ROM", f"{M11}/11.5-burning-the-rom", "soft",
+               soft=SoftTest("pyrom", [], {"name": "romgen.py, weights.rom"})),
     ]
