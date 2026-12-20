@@ -5,7 +5,7 @@ Shared objects keep the field layouts the lessons fix:
     Attention    wq, wk, wv, wo, q, k, v, kc, vc, t
     FeedForward  w1, b1, w2, b2
     Block        g1, att, g2, ff
-    Model        tok, pos, block, gf, tokT
+    Model        tok, pos, block, gf, tokT, t
 
 kc and vc are N x D tensors allocated by Attention.new; t is the number of
 cached positions.
@@ -113,7 +113,136 @@ def module9_builtins():
     }
 
 
+# ---------------------------------------------------------------- module 10
+
+def _rms(vm, x, g):
+    X, G = _rows(vm, x), _rows(vm, g)
+    n = len(X[0])
+    if n & (n - 1) or len(G[0]) != n:
+        _err("RMSNorm.apply: the row length must be a power of two and match g")
+    return t_new(vm, Q.rmsnorm(X, G))
+
+
+def ff_new(vm, w1, b1, w2, b2):
+    a = vm.alloc(4)
+    vm.mem[a:a + 4] = [w1, b1, w2, b2]
+    return a
+
+
+def ff_forward(vm, f, x):
+    m = vm.mem
+    return t_new(vm, M.feedforward(_rows(vm, x), *(_rows(vm, m[f + i]) for i in range(4))))
+
+
+def blk_new(vm, g1, att, g2, ff):
+    a = vm.alloc(4)
+    vm.mem[a:a + 4] = [g1, att, g2, ff]
+    return a
+
+
+def _blk_rest(vm, b, x, a):
+    """x + a, then + FeedForward(RMSNorm(.., g2)); x and a are lists of rows."""
+    m = vm.mem
+    h = Q.add(x, a)
+    f = m[b + 3]
+    return t_new(vm, Q.add(h, M.feedforward(Q.rmsnorm(h, _rows(vm, m[b + 2])),
+                                              *(_rows(vm, m[f + i]) for i in range(4)))))
+
+
+def blk_forward(vm, b, x):
+    m = vm.mem
+    X = _rows(vm, x)
+    n = t_new(vm, Q.rmsnorm(X, _rows(vm, m[b])))
+    at = att_forward(vm, m[b + 1], n)
+    A = _rows(vm, at)
+    _t_dispose(vm, at)
+    _t_dispose(vm, n)
+    return _blk_rest(vm, b, X, A)
+
+
+def blk_step(vm, b, x):
+    m = vm.mem
+    X = _rows(vm, x)
+    n = t_new(vm, Q.rmsnorm(X, _rows(vm, m[b])))
+    at = att_step(vm, m[b + 1], n)
+    A = _rows(vm, at)
+    _t_dispose(vm, at)
+    _t_dispose(vm, n)
+    return _blk_rest(vm, b, X, A)
+
+
+MTOK, MPOS, MBLK, MGF, MTOKT, MT = range(6)
+
+
+def _rom_tensor(vm, name):
+    a, r, c = M.LAYOUT[name]
+    w = vm.weights
+    return t_new(vm, [[(w[a + i * c + j] if a + i * c + j < len(w) else 0) for j in range(c)] for i in range(r)])
+
+
+def model_new(vm):
+    T = {k: _rom_tensor(vm, k) for k in M.LAYOUT}
+    att = att_new(vm, T["wq"], T["wk"], T["wv"], T["wo"])
+    ff = ff_new(vm, T["w1"], T["b1"], T["w2"], T["b2"])
+    blk = blk_new(vm, T["g1"], att, T["g2"], ff)
+    a = vm.alloc(6)
+    vm.mem[a:a + 6] = [T["tok"], T["pos"], blk, T["gf"], t_new(vm, Q.transpose(_rows(vm, T["tok"]))), 0]
+    return a
+
+
+def _logits(vm, md, h):
+    m = vm.mem
+    H = _rows(vm, h)
+    _t_dispose(vm, h)
+    return t_new(vm, Q.matmul(Q.rmsnorm(H, _rows(vm, m[md + MGF])), _rows(vm, m[md + MTOKT])))
+
+
+def model_forward(vm, md, tokens, n):
+    m = vm.mem
+    x = _embed_forward(vm, tokens, n, m[md + MTOK], m[md + MPOS])
+    h = blk_forward(vm, m[md + MBLK], x)
+    _t_dispose(vm, x)
+    return _logits(vm, md, h)
+
+
+def model_reset(vm, md):
+    m = vm.mem
+    m[md + MT] = 0
+    att_reset(vm, m[m[md + MBLK] + 1])
+    return 0
+
+
+def model_step(vm, md, tok):
+    m = vm.mem
+    t = S(m[md + MT])
+    T, P = _rows(vm, m[md + MTOK]), _rows(vm, m[md + MPOS])
+    if t >= len(P) or not 0 <= S(tok) < len(T):
+        _err(f"Model.step: position {t} or token {S(tok)} out of range")
+    x = t_new(vm, M.embed([S(tok)], T, P[t:t + 1]))
+    h = blk_step(vm, m[md + MBLK], x)
+    _t_dispose(vm, x)
+    m[md + MT] = t + 1
+    return _logits(vm, md, h)
+
+
+def module10_builtins():
+    return {
+        "RMSNorm.apply": _rms,
+        "FeedForward.new": ff_new,
+        "FeedForward.forward": ff_forward,
+        "Block.new": blk_new,
+        "Block.forward": blk_forward,
+        "Block.step": blk_step,
+        "Block.reset": lambda vm, b: att_reset(vm, vm.mem[b + 1]),
+        "Model.new": model_new,
+        "Model.forward": model_forward,
+        "Model.step": model_step,
+        "Model.reset": model_reset,
+    }
+
+
 def more_builtins():
     out = {}
     out.update(module9_builtins())
+    out.update(module10_builtins())
     return out

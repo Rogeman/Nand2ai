@@ -266,6 +266,92 @@ def c95(rng, public):
 ATT_92 = ["Attention.new", "Attention.qkv", "Attention.q", "Attention.k", "Attention.v"]
 
 
+# ---------------------------------------------------------------- module 10
+
+def _gain(rng, d=16):
+    return [[qv(rng, 192, 320) for _ in range(d)]]
+
+
+def c101(rng, public):
+    if public:
+        xs = [[[R.to_q88(v) for v in (1, -1, 1, -1)]], [[R.to_q88(v) for v in (3, 4, 0, 0)]],
+              [[0] * 16], [[1, 0xFFFF] * 8], [[R.to_q88(j / 4) for j in range(16)]] * 2]
+        gs = [[[256] * len(x[0])] for x in xs]
+        gs[1] = [[R.to_q88(v) for v in (2, 1, 0.5, -1)]]
+    else:
+        xs = [rand_t(rng, rng.randint(1, 4), rng.choice([1, 2, 4, 8, 16])) for _ in range(4)]
+        xs += [rand_t(rng, 2, 16, -4, 4), rand_t(rng, 3, 16, -30000, 30000), rand_t(rng, 16, 16, -512, 512)]
+        gs = [_gain(rng, len(x[0])) for x in xs]
+    return [[len(xs)] + sum((tensor_in(x) + tensor_in(g) for x, g in zip(xs, gs)), [])]
+
+
+def _ff_weights(rng, public):
+    if public:
+        w1 = [[R.to_q88(0.5) if j % 16 == i else 0 for j in range(64)] for i in range(16)]
+        b1 = [[R.to_q88(-0.25 if j < 16 else 0) for j in range(64)]]
+        w2 = [[R.to_q88(1) if j == i % 16 else 0 for j in range(16)] for i in range(64)]
+        b2 = [[R.to_q88(j / 16) for j in range(16)]]
+        return [w1, b1, w2, b2]
+    return [rand_t(rng, 16, 64, -64, 64), rand_t(rng, 1, 64, -64, 64),
+            rand_t(rng, 64, 16, -64, 64), rand_t(rng, 1, 16, -64, 64)]
+
+
+def _xs(rng, public, lens):
+    if public:
+        return [[[R.to_q88(((i * 5 + j * 3) % 9 - 4) / 4) for j in range(16)] for i in range(n)] for n in lens]
+    return [rand_t(rng, n, 16, -512, 512) for n in lens]
+
+
+def c102(rng, public):
+    xs = _xs(rng, public, [1, 4] if public else [1, rng.randint(2, 16), 16])
+    return [sum((tensor_in(w) for w in _ff_weights(rng, public)), []) + [len(xs)]
+            + sum((tensor_in(x) for x in xs), [])]
+
+
+def _block_case(rng, public, zero_att):
+    att = _att_weights(rng, public)
+    if zero_att:
+        att[3] = [[0] * 16 for _ in range(16)]
+    ff = _ff_weights(rng, public)
+    g1 = [[256] * 16] if public else _gain(rng)
+    g2 = [[256] * 16] if public else _gain(rng)
+    xs = _xs(rng, public, [4] if public else [rng.randint(2, 16), 16])
+    return (sum((tensor_in(w) for w in [g1] + att + [g2] + ff), []) + [len(xs)]
+            + sum((tensor_in(x) for x in xs), []))
+
+
+def c103(rng, public):
+    return [_block_case(rng, public, False), _block_case(rng, public, True)]
+
+
+def random_rom(rng):
+    """A random weight ROM with sensible ranges (lesson 10.4's tests)."""
+    from .qmodel import LAYOUT, ROM_WORDS
+    rng2 = {"tok": (-256, 256), "pos": (-128, 128), "g1": (192, 320), "g2": (192, 320), "gf": (192, 320),
+            "b1": (-64, 64), "b2": (-64, 64)}
+    rom = [0] * ROM_WORDS
+    for name, (a, r, c) in LAYOUT.items():
+        lo, hi = rng2.get(name, (-96, 96))
+        for k in range(r * c):
+            rom[a + k] = qv(rng, lo, hi)
+    return rom
+
+
+def c104(rng, public):
+    if public:
+        seqs = [[0, 3, 1, 20], [0, 8, 5, 12, 12, 15, 0]]
+    else:
+        seqs = [[0] + [rng.randrange(30) for _ in range(rng.randint(0, 15))] for _ in range(2)] + \
+               [[rng.randrange(32) for _ in range(16)]]
+    inp = [len(seqs)]
+    for sq in seqs:
+        inp += [len(sq)] + sq
+    return [{"inputs": inp, "weights": random_rom(rng)}]
+
+
+MODEL_104 = ["Model.new", "Model.forward", "Model.step", "Model.reset"]
+
+
 VALUE_81 = ["Value.new", "Value.const", "Value.data", "Value.grad", "Value.setData", "Value.setGrad",
             "Value.add", "Value.mul", "Value.step"]
 
@@ -278,6 +364,7 @@ def soft_lessons() -> list[Lesson]:
     M7 = "07-fixed-and-tensor"
     M8 = "08-autograd"
     M9 = "09-attention"
+    M10 = "10-transformer"
     return [
         Lesson("6.1", "New mnemonics", f"{M6}/6.1-new-mnemonics", "soft",
                soft=SoftTest("assembler", ["AITest.asm", "AITest.hack"])),
@@ -328,4 +415,14 @@ def soft_lessons() -> list[Lesson]:
                soft=SoftTest("jack", [], {"owns": ["Attention.forward"], "cases": c94})),
         Lesson("9.5", "The KV cache", f"{M9}/9.5-the-kv-cache", "soft",
                soft=SoftTest("jack", [], {"owns": ["Attention.reset", "Attention.step"], "cases": c95})),
+    ] + [
+        Lesson("10.1", "Normalisation", f"{M10}/10.1-normalisation", "soft",
+               soft=SoftTest("jack", [], {"owns": ["RMSNorm.apply"], "cases": c101})),
+        Lesson("10.2", "The feed-forward network", f"{M10}/10.2-the-feed-forward-network", "soft",
+               soft=SoftTest("jack", [], {"owns": ["FeedForward.new", "FeedForward.forward"], "cases": c102})),
+        Lesson("10.3", "The block", f"{M10}/10.3-the-block", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Block.new", "Block.forward", "Block.step", "Block.reset"],
+                                          "cases": c103})),
+        Lesson("10.4", "The model", f"{M10}/10.4-the-model", "soft",
+               soft=SoftTest("jack", [], {"owns": MODEL_104, "cases": c104})),
     ]

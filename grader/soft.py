@@ -332,14 +332,18 @@ def grade_jack(lesson, here: Path, root: Path, rng):
 
     def attempt(over):
         for label, cases in (("public tests", cases_pub), ("hidden tests", cases_hid)):
-            for i, inp in enumerate(cases):
+            for i, case in enumerate(cases):
+                # a case is a list of inputs, or a dict with "inputs" and optional "weights", "keyboard"
+                if isinstance(case, dict):
+                    inp, kw = case["inputs"], {"weights": case.get("weights", p.get("weights")),
+                                               "keyboard": case.get("keyboard", 0)}
+                else:
+                    inp, kw = case, {"weights": p.get("weights")}
                 want = None
                 if p.get("compare", True):
-                    want = run_harness(lesson.id, None, inp, limit=p.get("limit", 50_000_000),
-                                       weights=p.get("weights"))
+                    want = run_harness(lesson.id, None, inp, limit=p.get("limit", 50_000_000), **kw)
                 try:
-                    got = run_harness(lesson.id, student, inp, over, limit=p.get("limit", 50_000_000),
-                                      weights=p.get("weights"))
+                    got = run_harness(lesson.id, student, inp, over, limit=p.get("limit", 50_000_000), **kw)
                 except VMError as e:
                     return label, f"test {i + 1}: {e}"
                 msg = compare_runs(want, got) if want is not None else None

@@ -1,0 +1,21 @@
+// This file is part of nand2AI, lesson 10.1.
+// File name: RMSNorm.jack
+
+/**
+ * Root-mean-square normalisation.
+ *
+ * Replace the "// TODO" body with your code. You may add helper functions and statics.
+ */
+class RMSNorm {
+
+    /** Lesson 10.1: a new tensor the shape of x. For each row of x (length n, a power of two):
+     *    ms  = (exact 32-bit sum of x[j] * x[j]) shifted right by log2(n), rounded once to Q8.8
+     *          (round half up, saturate), as Tensor.matmul rounds
+     *    r   = Fixed.rsqrt(ms + 1)       (ms + 1 capped at 32767)
+     *    y[j] = Fixed.mul(Fixed.mul(x[j], r), g[0][j])
+     *  g is a 1 x n tensor of gains. */
+    function Tensor apply(Tensor x, Tensor g) {
+        // TODO lesson 10.1
+        return null;
+    }
+}
