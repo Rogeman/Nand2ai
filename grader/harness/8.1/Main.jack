@@ -1,0 +1,31 @@
+// nand2AI lesson 8.1 test program.
+class Main {
+    function void main() {
+        var int n, op, g;
+        var Value a, b, c;
+        let n = Test.input();
+        while (n > 0) {
+            let op = Test.input();
+            let a = Value.new(Test.input());
+            let b = Value.new(Test.input());
+            let g = Test.input();
+            if (op = 1) { let c = a.add(b); }
+            if (op = 2) { let c = a.mul(b); }
+            if (op = 3) { let c = a.mul(a); }
+            if (op = 4) { let c = Value.const(g); }
+            do c.setGrad(g);
+            do c.step();
+            do Test.output(c.data());
+            do Test.output(c.grad());
+            do Test.output(a.grad());
+            do Test.output(b.grad());
+            do a.setData(5);
+            do Test.output(a.data());
+            do Memory.deAlloc(a);
+            do Memory.deAlloc(b);
+            do Memory.deAlloc(c);
+            let n = n - 1;
+        }
+        return;
+    }
+}

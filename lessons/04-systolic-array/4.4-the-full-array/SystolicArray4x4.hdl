@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 4.4.
+// File name: SystolicArray4x4.hdl
+
+/**
+ * 4 x 4 systolic array with skewing built in. Feed column t of A on a0..a3
+ * and row t of B on b0..b3 at clock t (t = 0..3, clear=1 at t = 0), then zeros.
+ * After 10 clocks cij = (A x B)[i][j], rounded to Q8.8.
+ * Allowed parts: nand2tetris chips, PE, Skew4, Systolic2x2.
+ */
+
+CHIP SystolicArray4x4 {
+    IN a0[16], a1[16], a2[16], a3[16], b0[16], b1[16], b2[16], b3[16], clear;
+    OUT c00[16], c01[16], c02[16], c03[16], c10[16], c11[16], c12[16], c13[16], c20[16], c21[16], c22[16], c23[16], c30[16], c31[16], c32[16], c33[16];
+
+    PARTS:
+    // Put your code here:
+}

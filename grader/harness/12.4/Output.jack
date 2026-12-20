@@ -1,0 +1,12 @@
+// nand2AI lesson 12.4: a text-free Output class. The grader checks the words in
+// the RAM log (RAM[24480] on), so it uses this in place of your OS's Output,
+// whose font tables alone would take thousands of words of ROM.
+class Output {
+    function void init() { return; }
+    function void moveCursor(int i, int j) { return; }
+    function void printChar(char c) { return; }
+    function void printString(String s) { return; }
+    function void printInt(int i) { return; }
+    function void println() { return; }
+    function void backSpace() { return; }
+}

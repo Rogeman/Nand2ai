@@ -1,0 +1,34 @@
+// This file is part of nand2AI, lesson 9.1.
+// File name: Embed.jack
+
+/**
+ * Characters to tokens, and tokens to vectors.
+ *
+ * The vocabulary has 32 tokens, 30 of them used:
+ *   0 '.' (the start and end of a word), 1-26 'a'-'z', 27 ' ', 28 '-', 29 '''
+ *
+ * Replace each "// TODO" body with your code. You may add helper functions.
+ */
+class Embed {
+
+    /** Lesson 9.1: the token of character code c. 'a'-'z' and 'A'-'Z' both give 1-26;
+     *  any character outside the vocabulary gives 0. */
+    function int token(int c) {
+        // TODO lesson 9.1
+        return 0;
+    }
+
+    /** Lesson 9.1: the character code of token t ('.' for 0, 'a'-'z' for 1-26, and so on).
+     *  The unused tokens 30 and 31 give '?' (63). */
+    function int char(int t) {
+        // TODO lesson 9.1
+        return 0;
+    }
+
+    /** Lesson 9.1: a new n x D tensor whose row i is row tokens[i] of tok plus row i of pos
+     *  (16-bit wrapping add). tok is V x D (one row per token), pos is N x D (one row per position). */
+    function Tensor forward(Array tokens, int n, Tensor tok, Tensor pos) {
+        // TODO lesson 9.1
+        return null;
+    }
+}

@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.3.
+// File name: RecipLUT.hdl
+
+/**
+ * 1/x for a Q8.8 word x with 1 <= x < 128; 0x7FFF if x < 1.
+ * See the lesson README for the exact normalise / look up / shift steps.
+ * Allowed parts: nand2tetris chips and RecipROM.
+ */
+
+CHIP RecipLUT {
+    IN in[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

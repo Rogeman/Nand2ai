@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from .hdl import Chip
+from .hdl import Chip, Instance
 
 M16 = 0xFFFF
 
@@ -88,7 +88,110 @@ def _n2t() -> dict[str, Chip]:
     return c
 
 
-N2T: dict[str, Chip] = _n2t()
+# --------------------------------------------------------------------------
+# Clocked nand2tetris chips (project 3 and 5 builtins)
+# --------------------------------------------------------------------------
+#
+# Devices that the outside world drives (keyboard, instruction ROM, weight
+# ROM) read from DEVICES, which the grader sets before a run. Every new
+# instance of a memory chip is recorded in LAST, so the grader can inspect
+# RAM and screen contents after a run.
+
+DEVICES: dict = {"keyboard": 0, "rom": [], "weights": []}
+LAST: dict = {}
+
+NODEPS = frozenset()
+
+
+class _Reg(Instance):
+    def __init__(self, width):
+        self.mask, self.v = (1 << width) - 1, 0
+
+    def eval(self, a):
+        return [self.v]
+
+    def clock(self, a):
+        if a[1]:
+            self.v = a[0] & self.mask
+
+
+class _DFF(Instance):
+    def __init__(self):
+        self.v = 0
+
+    def eval(self, a):
+        return [self.v]
+
+    def clock(self, a):
+        self.v = a[0]
+
+
+class _PC(Instance):
+    def __init__(self):
+        self.v = 0
+
+    def eval(self, a):
+        return [self.v]
+
+    def clock(self, a):
+        inp, load, inc, reset = a
+        if reset:
+            self.v = 0
+        elif load:
+            self.v = inp
+        elif inc:
+            self.v = (self.v + 1) & M16
+
+
+class _RAM(Instance):
+    def __init__(self, name, size):
+        self.mem = [0] * size
+        LAST[name] = self
+
+    def eval(self, a):
+        return [self.mem[a[2]]]
+
+    def clock(self, a):
+        if a[1]:
+            self.mem[a[2]] = a[0]
+
+
+class _ROM(Instance):
+    def __init__(self, key):
+        self.key = key
+
+    def eval(self, a):
+        mem = DEVICES[self.key]
+        return [mem[a[0]] if a[0] < len(mem) else 0]
+
+
+class _Keyboard(Instance):
+    def eval(self, a):
+        return [DEVICES["keyboard"]]
+
+
+def _n2t_seq() -> dict[str, Chip]:
+    c = {}
+    c["DFF"] = Chip("DFF", [("in", 1)], [("out", 1)], factory=_DFF, deps=[NODEPS])
+    c["Bit"] = Chip("Bit", [("in", 1), ("load", 1)], [("out", 1)],
+                    factory=lambda: _Reg(1), deps=[NODEPS])
+    for n in ("Register", "ARegister", "DRegister"):
+        c[n] = Chip(n, [("in", 16), ("load", 1)], [("out", 16)],
+                    factory=lambda: _Reg(16), deps=[NODEPS])
+    c["PC"] = Chip("PC", [("in", 16), ("load", 1), ("inc", 1), ("reset", 1)], [("out", 16)],
+                   factory=_PC, deps=[NODEPS])
+    for n, bits in (("RAM8", 3), ("RAM64", 6), ("RAM512", 9), ("RAM4K", 12), ("RAM16K", 14),
+                    ("Screen", 13)):
+        c[n] = Chip(n, [("in", 16), ("load", 1), ("address", bits)], [("out", 16)],
+                    factory=(lambda n=n, bits=bits: _RAM(n, 1 << bits)),
+                    deps=[frozenset({2})])
+    c["ROM32K"] = Chip("ROM32K", [("address", 15)], [("out", 16)],
+                       factory=lambda: _ROM("rom"), deps=[frozenset({0})])
+    c["Keyboard"] = Chip("Keyboard", [], [("out", 16)], factory=_Keyboard, deps=[NODEPS])
+    return c
+
+
+N2T: dict[str, Chip] = {**_n2t(), **_n2t_seq()}
 N2T_NAMES = frozenset(N2T)
 
 
@@ -120,3 +223,15 @@ def _reference() -> dict[str, Chip]:
 
 
 REFERENCE: dict[str, Chip] = _reference()
+
+
+def _more():
+    from .refchips import chips
+    REFERENCE.update(chips())
+
+
+_more()
+
+# Course chips that are always builtin (like ROM32K in nand2tetris): the
+# weight ROM's contents come from a file, so it can't be written in HDL.
+COURSE_BUILTIN = {"WeightROM": REFERENCE["WeightROM"]}

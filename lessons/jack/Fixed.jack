@@ -1,0 +1,41 @@
+// This file is part of nand2AI, lessons 7.1 and 7.2.
+// File name: Fixed.jack
+
+/**
+ * Q8.8 fixed-point numbers: an int whose value is (int) / 256.
+ *
+ * Fixed.mul(a, b), Fixed.relu(x), Fixed.exp(x), Fixed.recip(x), Fixed.rsqrt(x)
+ * and Fixed.rand() are compiler intrinsics (lesson 7.1): your compiler turns
+ * them into the VM commands fmul, relu, exp, recip, rsqrt and rand. Don't
+ * define them in this class.
+ *
+ * Replace each "// TODO" body with your code. The grader treats a function
+ * that still contains TODO as not written yet.
+ */
+class Fixed {
+
+    /** Lesson 7.2: the integer i as Q8.8 (i * 256), saturated to -128.0 .. 127.996. */
+    function int fromInt(int i) {
+        // TODO lesson 7.2
+        return 0;
+    }
+
+    /** Lesson 7.2: the integer part of x, rounded down (toward minus infinity). */
+    function int toInt(int x) {
+        // TODO lesson 7.2
+        return 0;
+    }
+
+    /** Lesson 7.2: n / d as Q8.8, rounded to nearest (halves up). -127 <= n <= 127, 1 <= d <= 127. */
+    function int fromRatio(int n, int d) {
+        // TODO lesson 7.2
+        return 0;
+    }
+
+    /** Lesson 7.2: prints x as a decimal with exactly two digits after the point, truncated:
+     *  384 prints 1.50, -128 prints -0.50, 1 prints 0.00, -32768 prints -128.00. */
+    function void print(int x) {
+        // TODO lesson 7.2
+        return;
+    }
+}

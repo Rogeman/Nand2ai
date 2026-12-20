@@ -1,0 +1,18 @@
+// This file is part of nand2AI, lesson 2.5.
+// File name: Neuron4.hdl
+
+/**
+ * A 4-input neuron. On the clock where start=1 it takes (x, w) as the first
+ * pair; on the next three clocks it takes the other three pairs. Then done=1
+ * (and stays 1 until the next start). out = ReLU(round(x0*w0 + ... + x3*w3 + bias)),
+ * computed from the accumulator and the current bias.
+ * Allowed parts: nand2tetris chips, your Module 1 chips, and your Module 2 chips.
+ */
+
+CHIP Neuron4 {
+    IN x[16], w[16], bias[16], start;
+    OUT out[16], done;
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 4.1.
+// File name: PE.hdl
+
+/**
+ * Systolic processing element. On each clock: aOut = aIn, bOut = bIn (registered),
+ * acc = (clear ? 0 : acc) + aIn*bIn. out = acc rounded to Q8.8.
+ * Allowed parts: nand2tetris chips, your Module 1 and Module 2 chips.
+ */
+
+CHIP PE {
+    IN aIn[16], bIn[16], clear;
+    OUT aOut[16], bOut[16], out[16];
+
+    PARTS:
+    // Put your code here:
+}

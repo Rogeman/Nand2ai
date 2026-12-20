@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.3.
+// File name: RSqrtLUT.hdl
+
+/**
+ * 1/sqrt(x) for a Q8.8 word x > 0; 0x7FFF if x <= 0.
+ * See the lesson README for the exact normalise / look up / shift steps.
+ * Allowed parts: nand2tetris chips and RSqrtROM.
+ */
+
+CHIP RSqrtLUT {
+    IN in[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,54 @@
+// This file is part of nand2AI, lesson 10.4.
+// File name: Model.jack
+
+/**
+ * The whole language model, with its weights read from the weight ROM.
+ *
+ * Keep these fields, in this order (the course's reference functions use them):
+ *   tok   V x D token embeddings (also the output layer, "tied")
+ *   pos   N x D position embeddings
+ *   block the Block
+ *   gf    1 x D gains of the final normalisation
+ *   tokT  the transpose of tok, D x V, made once by new()
+ *   t     the position the next step() is at
+ *
+ * Weight ROM layout (word addresses; every matrix row by row):
+ *   tok 0, pos 512, g1 768, wq 784, wk 1040, wv 1296, wo 1552, g2 1808,
+ *   w1 1824, b1 2848, w2 2912, b2 3936, gf 3952 (3968 words in all)
+ * To read word a: Memory.poke(24578, a), then Memory.peek(24579).
+ *
+ * Replace each "// TODO" body with your code. You may add helpers, but no more fields.
+ */
+class Model {
+    field Tensor tok, pos;
+    field Block block;
+    field Tensor gf, tokT;
+    field int t;
+
+    /** Lesson 10.4: reads every weight from the ROM into tensors and builds the
+     *  Attention, FeedForward and Block; t = 0. */
+    constructor Model new() {
+        // TODO lesson 10.4
+        return this;
+    }
+
+    /** Lesson 10.4: a new n x V tensor of logits for the n tokens:
+     *  h = block.forward(Embed.forward(tokens, n, tok, pos)), then RMSNorm.apply(h, gf) times tokT. */
+    method Tensor forward(Array tokens, int n) {
+        // TODO lesson 10.4
+        return null;
+    }
+
+    /** Lesson 10.4: starts a new sequence: t = 0 and the block's cache emptied. */
+    method void reset() {
+        // TODO lesson 10.4
+        return;
+    }
+
+    /** Lesson 10.4: feeds one token at position t (then t = t + 1) and returns a new 1 x V
+     *  tensor of logits, equal to row t of forward() on all the tokens so far. */
+    method Tensor step(int token) {
+        // TODO lesson 10.4
+        return null;
+    }
+}

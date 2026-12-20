@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-from .builtins import N2T, REFERENCE
+from .builtins import COURSE_BUILTIN, N2T, REFERENCE
 from .hdl import Chip, HDLError, Library, is_stub, parse_file
 from .reference import signed, to_q88
 from .specs import PRODUCER, Q88_ROWS, ChipTest, Lesson
@@ -41,12 +41,17 @@ def _make_library(lesson: Lesson, lessons_dir: Path, force_ref, used: set[str]) 
     """force_ref: True = reference for every earlier chip; a set = just those; False = none."""
     own = {c.name for c in lesson.chips}
     here = lessons_dir / lesson.path
+    fast = set().union(*[c.fast for c in lesson.chips])
 
     def resolve(name: str):
         if name in own:
             return here / f"{name}.hdl"
         if name in N2T:
             return N2T[name]
+        if name in COURSE_BUILTIN:
+            return COURSE_BUILTIN[name]
+        if name in fast:
+            return REFERENCE[name]
         if name in PRODUCER:
             if not (force_ref is True or (force_ref and name in force_ref)):
                 p = lessons_dir / PRODUCER[name].path / f"{name}.hdl"
@@ -59,17 +64,38 @@ def _make_library(lesson: Lesson, lessons_dir: Path, force_ref, used: set[str]) 
     return Library(resolve)
 
 
-def _run_vectors(chip: Chip, ref: Chip, vectors, label: str) -> tuple[bool, str, int]:
-    for i, v in enumerate(vectors):
-        want = ref.run(v)
-        got = chip.run(v)
-        if got != want:
-            return False, (
-                f"{label} test {i + 1} of {len(vectors)} failed\n"
-                f"      inputs:   {_fmt(v, ref.inputs)}\n"
-                f"      expected: {_fmt(want, ref.outputs)}\n"
-                f"      got:      {_fmt(got, ref.outputs)}"), len(vectors)
-    return True, f"{len(vectors)}/{len(vectors)} passed", len(vectors)
+def _diff(want, got, ignore) -> bool:
+    return any(got[k] != v for k, v in want.items() if k not in ignore)
+
+
+def _run_vectors(chip: Chip, ct: ChipTest, vectors, label: str) -> tuple[bool, str, int]:
+    ref = ct.ref
+    if not ct.sequential:
+        for i, v in enumerate(vectors):
+            want = ref.run(v)
+            got = chip.run(v)
+            if _diff(want, got, ct.ignore(want) if ct.ignore else ()):
+                return False, (
+                    f"{label} test {i + 1} of {len(vectors)} failed\n"
+                    f"      inputs:   {_fmt(v, ref.inputs)}\n"
+                    f"      expected: {_fmt(want, ref.outputs)}\n"
+                    f"      got:      {_fmt(got, ref.outputs)}"), len(vectors)
+        return True, f"{len(vectors)}/{len(vectors)} passed", len(vectors)
+    seqs = [vectors] if label == "public" else vectors
+    steps = 0
+    for si, seq in enumerate(seqs):
+        want_all = ref.run_sequence(seq)
+        got_all = chip.run_sequence(seq)
+        for t, (v, want, got) in enumerate(zip(seq, want_all, got_all)):
+            if _diff(want, got, ct.ignore(want) if ct.ignore else ()):
+                where = f"clock {t + 1}" + (f" of sequence {si + 1} of {len(seqs)}" if len(seqs) > 1 else "")
+                return False, (
+                    f"{label} test failed at {where} (each step: set inputs, tick, tock, read outputs)\n"
+                    f"      inputs:   {_fmt(v, ref.inputs)}\n"
+                    f"      expected: {_fmt(want, ref.outputs)}\n"
+                    f"      got:      {_fmt(got, ref.outputs)}"), steps
+        steps += len(seq)
+    return True, f"{steps} clock cycles in {len(seqs)} sequence(s) passed", steps
 
 
 def _grade_chip(ct: ChipTest, lesson: Lesson, lessons_dir: Path, rng_seed: int,
@@ -120,12 +146,27 @@ def _grade_chip(ct: ChipTest, lesson: Lesson, lessons_dir: Path, rng_seed: int,
     res.used_reference = sorted(used)
 
     # 4. Public and hidden tests
-    ok, detail, _ = _run_vectors(chip, ct.ref, ct.public, "public")
-    res.checks.append(("public tests", ok, detail))
-    if ok:
-        hidden = ct.hidden(random.Random(f"{rng_seed}-{ct.name}"))
-        ok, detail, _ = _run_vectors(chip, ct.ref, hidden, "hidden")
-        res.checks.append(("hidden tests", ok, detail))
+    rng = random.Random(f"{rng_seed}-{ct.name}")
+    if ct.setup:
+        ct.setup()
+    try:
+        if ct.custom:
+            ok, detail = ct.custom(chip, rng, True)
+        else:
+            ok, detail, _ = _run_vectors(chip, ct, ct.public, "public")
+        res.checks.append(("public tests", ok, detail))
+        if ok:
+            if ct.custom:
+                ok, detail = ct.custom(chip, rng, False)
+            else:
+                ok, detail, _ = _run_vectors(chip, ct, ct.hidden(rng), "hidden")
+            res.checks.append(("hidden tests", ok, detail))
+        if ok and ct.extra:
+            ok, detail = ct.extra(chip)
+            res.checks.append(("extra check", ok, detail))
+    except (HDLError, RuntimeError, IndexError) as e:
+        ok = False
+        res.checks.append(("run", False, str(e)))
     if ok:
         res.status = PASS
     return res
@@ -193,6 +234,9 @@ def _grade_csv(lesson: Lesson, lessons_dir: Path) -> ChipResult:
 def grade_lesson(lesson: Lesson, lessons_dir: Path, seed: int) -> LessonResult:
     if lesson.kind == "csv":
         chips = [_grade_csv(lesson, lessons_dir)]
+    elif lesson.soft is not None:
+        from .soft import grade_soft
+        chips = grade_soft(lesson, lessons_dir, seed)
     else:
         chips = []
         for ct in lesson.chips:
@@ -213,6 +257,9 @@ def grade_lesson(lesson: Lesson, lessons_dir: Path, seed: int) -> LessonResult:
                                                             lessons_dir)) & set(single)]
                         r.blame = deepest or single or own_deps
             chips.append(r)
+        if lesson.kind == "lutgen":
+            from .lutcheck import grade_lutgen
+            chips.append(grade_lutgen(lesson, lessons_dir, seed))
     statuses = {c.status for c in chips}
     if statuses == {NOT_STARTED}:
         status = NOT_STARTED
@@ -225,11 +272,11 @@ def grade_lesson(lesson: Lesson, lessons_dir: Path, seed: int) -> LessonResult:
 
 def _student_deps(ct: ChipTest, lesson: Lesson, lessons_dir: Path) -> list[str]:
     """Earlier-lesson chips (written by the student) that this chip uses, transitively."""
-    return [d for d in _deps_of_file(lessons_dir / lesson.path / f"{ct.name}.hdl", lessons_dir)
+    return [d for d in _deps_of_file(lessons_dir / lesson.path / f"{ct.name}.hdl", lessons_dir, ct.fast)
             if PRODUCER[d].id != lesson.id]
 
 
-def _deps_of_file(start: Path, lessons_dir: Path) -> list[str]:
+def _deps_of_file(start: Path, lessons_dir: Path, fast=frozenset()) -> list[str]:
     """Course chips written by the student that the chip in `start` uses, transitively."""
     found: list[str] = []
     seen: set[str] = set()
@@ -240,7 +287,7 @@ def _deps_of_file(start: Path, lessons_dir: Path) -> list[str]:
         except HDLError:
             return
         for p in decl.parts:
-            if p.chip in seen or p.chip in N2T or p.chip not in PRODUCER:
+            if p.chip in seen or p.chip in N2T or p.chip not in PRODUCER or p.chip in fast:
                 continue
             seen.add(p.chip)
             prod = PRODUCER[p.chip]

@@ -1,0 +1,15 @@
+// This file is part of nand2AI, lesson 5.5.
+// File name: ComputerAI.hdl
+
+/**
+ * The Hack-AI computer: ROM32K, CPUAI and MemoryAI. reset=1 restarts the
+ * program at address 0.
+ * Allowed parts: nand2tetris chips, CPUAI, MemoryAI.
+ */
+
+CHIP ComputerAI {
+    IN reset;
+
+    PARTS:
+    // Put your code here:
+}

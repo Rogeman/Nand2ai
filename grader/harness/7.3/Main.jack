@@ -1,0 +1,63 @@
+// nand2AI lesson 7.3 test program.
+class Main {
+    function void main() {
+        var int n, before;
+        var Tensor a, b, c;
+        let before = Test.heapUsed();
+        let n = Test.input();
+        while (n > 0) {
+            let a = Main.read();
+            let b = Main.read();
+            do Test.output(a.rows());
+            do Test.output(a.cols());
+            do Test.output(a.get(a.rows() - 1, 0));
+            do a.set(0, 0, a.get(0, 0) + 1);
+            let c = a.add(b);
+            do Main.write(c);
+            do c.dispose();
+            let c = a.scale(Test.input());
+            do Main.write(c);
+            do c.dispose();
+            let c = a.transpose();
+            do Main.write(c);
+            do c.dispose();
+            do a.dispose();
+            do b.dispose();
+            let n = n - 1;
+        }
+        do Test.output(Test.heapUsed() - before);
+        return;
+    }
+
+    /** Reads a tensor from the test input: rows, cols, then the values row by row. */
+    function Tensor read() {
+        var int r, c, i, j;
+        var Tensor t;
+        let r = Test.input();
+        let c = Test.input();
+        let t = Tensor.new(r, c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do t.set(i, j, Test.input()); let j = j + 1; }
+            let i = i + 1;
+        }
+        return t;
+    }
+
+    /** Writes a tensor to the test output: rows, cols, then the values. */
+    function void write(Tensor t) {
+        var int r, c, i, j;
+        let r = t.rows();
+        let c = t.cols();
+        do Test.output(r);
+        do Test.output(c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do Test.output(t.get(i, j)); let j = j + 1; }
+            let i = i + 1;
+        }
+        return;
+    }
+}

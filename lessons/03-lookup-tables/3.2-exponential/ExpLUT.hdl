@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.2.
+// File name: ExpLUT.hdl
+
+/**
+ * e^x for a Q8.8 word x: 1.0 if x >= 0, 0 if x < -8,
+ * otherwise ExpROM[bits 3..10 of x].
+ * Allowed parts: nand2tetris chips and ExpROM.
+ */
+
+CHIP ExpLUT {
+    IN in[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

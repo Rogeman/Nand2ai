@@ -1,0 +1,43 @@
+// This file is part of nand2AI, lesson 10.3.
+// File name: Block.jack
+
+/**
+ * One transformer block: attention and a feed-forward network, each with a
+ * normalisation in front and a residual connection around it.
+ *
+ * Keep these fields, in this order (the course's reference functions use them):
+ *   g1 (1 x D gains), att (Attention), g2 (1 x D gains), ff (FeedForward)
+ *
+ * Replace each "// TODO" body with your code. You may add helpers, but no more fields.
+ */
+class Block {
+    field Tensor g1;
+    field Attention att;
+    field Tensor g2;
+    field FeedForward ff;
+
+    /** Lesson 10.3: keeps the four objects (not copies). */
+    constructor Block new(Tensor a, Attention b, Tensor c, FeedForward d) {
+        // TODO lesson 10.3
+        return this;
+    }
+
+    /** Lesson 10.3: h = x + att.forward(RMSNorm.apply(x, g1)), then
+     *  a new tensor h + ff.forward(RMSNorm.apply(h, g2)). Disposes everything else it made. */
+    method Tensor forward(Tensor x) {
+        // TODO lesson 10.3
+        return null;
+    }
+
+    /** Lesson 10.3: the same for one 1 x D row, with att.step in place of att.forward. */
+    method Tensor step(Tensor x) {
+        // TODO lesson 10.3
+        return null;
+    }
+
+    /** Lesson 10.3: starts a new sequence (resets the attention's KV cache). */
+    method void reset() {
+        // TODO lesson 10.3
+        return;
+    }
+}

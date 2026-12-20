@@ -1,0 +1,20 @@
+// This file is part of nand2AI, lesson 8.4.
+// File name: Layer.jack
+
+/** A layer of neurons with the same inputs. Design this class as you like;
+ *  the grader only uses MLP. */
+class Layer {
+
+    /** Lesson 8.4: nout neurons with nin inputs each; neuron k's parameters start at
+     *  params[offset + k * (nin + 1)]. */
+    constructor Layer new(int nin, int nout, Array params, int offset, boolean nonlin) {
+        // TODO lesson 8.4
+        return this;
+    }
+
+    /** Lesson 8.4: a new Array with the nout outputs (Values). */
+    method Array call(Array x) {
+        // TODO lesson 8.4
+        return null;
+    }
+}

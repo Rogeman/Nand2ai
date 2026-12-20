@@ -1,0 +1,20 @@
+// This file is part of nand2AI, lesson 12.2.
+// File name: Sample.jack
+
+/**
+ * Drawing the next token at random, in proportion to the model's probabilities.
+ *
+ * Replace the "// TODO" body with your code. You may add helper functions.
+ */
+class Sample {
+
+    /** Lesson 12.2: a token drawn from a 1 x V tensor of logits:
+     *    u = Fixed.rand() & 255          (exactly one call to Fixed.rand)
+     *    p = softmax(logits scaled by invT)   (Tensor.scale, then Tensor.softmax)
+     *    the first i with u < p[0] + ... + p[i]  (16-bit sums, signed compare);
+     *    if there is none, the argmax of p. */
+    function int pick(Tensor logits, int invT) {
+        // TODO lesson 12.2
+        return 0;
+    }
+}

@@ -1,0 +1,29 @@
+// nand2AI lesson 5.5: draws a 16-pixel-wide rectangle, RAM[0] rows tall,
+// at the top left of the screen. RAM[16] counts rows, RAM[17] is the address.
+@0
+D=M
+@END
+D;JLE
+@16
+M=D
+@16384
+D=A
+@17
+M=D
+(LOOP)
+@17
+A=M
+M=-1
+@17
+D=M
+@32
+D=D+A
+@17
+M=D
+@16
+MD=M-1
+@LOOP
+D;JGT
+(END)
+@END
+0;JMP

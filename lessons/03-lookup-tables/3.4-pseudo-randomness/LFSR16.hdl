@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 3.4.
+// File name: LFSR16.hdl
+
+/**
+ * 16-bit linear-feedback shift register. On each clock: if load, state = seed;
+ * else if next, state = (state >> 1) | (b0 ^ b2 ^ b3 ^ b5) << 15; else hold.
+ * out = state.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP LFSR16 {
+    IN seed[16], load, next;
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,231 @@
+function Main.main 18
+call Main.read 0
+pop local 2
+call Main.read 0
+pop local 3
+call Main.read 0
+pop local 4
+call Main.read 0
+pop local 5
+call Main.read 0
+pop local 6
+call Main.read 0
+pop local 7
+call Main.read 0
+pop local 8
+call Main.read 0
+pop local 9
+call Main.read 0
+pop local 10
+call Main.read 0
+pop local 11
+push local 3
+push local 4
+push local 5
+push local 6
+call Attention.new 4
+pop local 15
+push local 8
+push local 9
+push local 10
+push local 11
+call FeedForward.new 4
+pop local 16
+push local 2
+push local 15
+push local 7
+push local 16
+call Block.new 4
+pop local 17
+call Test.input 0
+pop local 0
+label WT1
+push local 0
+push constant 0
+gt
+not
+if-goto WE1
+call Main.read 0
+pop local 12
+push local 17
+push local 12
+call Block.forward 2
+pop local 13
+push local 13
+call Main.write 1
+pop temp 0
+push local 13
+call Tensor.dispose 1
+pop temp 0
+push local 17
+call Block.reset 1
+pop temp 0
+push constant 0
+pop local 1
+label WT2
+push local 1
+push local 12
+call Tensor.rows 1
+lt
+not
+if-goto WE2
+push local 12
+push local 1
+call Main.row 2
+pop local 14
+push local 17
+push local 14
+call Block.step 2
+pop local 13
+push local 13
+call Main.write 1
+pop temp 0
+push local 13
+call Tensor.dispose 1
+pop temp 0
+push local 14
+call Tensor.dispose 1
+pop temp 0
+push local 1
+push constant 1
+add
+pop local 1
+goto WT2
+label WE2
+push local 12
+call Tensor.dispose 1
+pop temp 0
+push local 0
+push constant 1
+sub
+pop local 0
+goto WT1
+label WE1
+push constant 0
+return
+function Main.read 5
+call Test.input 0
+pop local 0
+call Test.input 0
+pop local 1
+push local 0
+push local 1
+call Tensor.new 2
+pop local 4
+push constant 0
+pop local 2
+label WT3
+push local 2
+push local 0
+lt
+not
+if-goto WE3
+push constant 0
+pop local 3
+label WT4
+push local 3
+push local 1
+lt
+not
+if-goto WE4
+push local 4
+push local 2
+push local 3
+call Test.input 0
+call Tensor.set 4
+pop temp 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT4
+label WE4
+push local 2
+push constant 1
+add
+pop local 2
+goto WT3
+label WE3
+push local 4
+return
+function Main.write 4
+push argument 0
+call Tensor.rows 1
+pop local 0
+push argument 0
+call Tensor.cols 1
+pop local 1
+push local 0
+call Test.output 1
+pop temp 0
+push local 1
+call Test.output 1
+pop temp 0
+push constant 0
+pop local 2
+label WT5
+push local 2
+push local 0
+lt
+not
+if-goto WE5
+push constant 0
+pop local 3
+label WT6
+push local 3
+push local 1
+lt
+not
+if-goto WE6
+push argument 0
+push local 2
+push local 3
+call Tensor.get 3
+call Test.output 1
+pop temp 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT6
+label WE6
+push local 2
+push constant 1
+add
+pop local 2
+goto WT5
+label WE5
+push constant 0
+return
+function Main.row 2
+push constant 1
+push argument 0
+call Tensor.cols 1
+call Tensor.new 2
+pop local 0
+push constant 0
+pop local 1
+label WT7
+push local 1
+push argument 0
+call Tensor.cols 1
+lt
+not
+if-goto WE7
+push local 0
+push constant 0
+push local 1
+push argument 0
+push argument 1
+push local 1
+call Tensor.get 3
+call Tensor.set 4
+pop temp 0
+push local 1
+push constant 1
+add
+pop local 1
+goto WT7
+label WE7
+push local 0
+return

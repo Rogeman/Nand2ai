@@ -1,0 +1,27 @@
+// This file is part of nand2AI, lesson 10.2.
+// File name: FeedForward.jack
+
+/**
+ * The feed-forward network of the transformer block: D -> 4D -> D with ReLU.
+ *
+ * Keep these fields, in this order (the course's reference functions use them):
+ *   w1 (D x 4D), b1 (1 x 4D), w2 (4D x D), b2 (1 x D)
+ *
+ * Replace each "// TODO" body with your code. You may add helpers, but no more fields.
+ */
+class FeedForward {
+    field Tensor w1, b1, w2, b2;
+
+    /** Lesson 10.2: keeps the four tensors (not copies). */
+    constructor FeedForward new(Tensor a1, Tensor c1, Tensor a2, Tensor c2) {
+        // TODO lesson 10.2
+        return this;
+    }
+
+    /** Lesson 10.2: a new tensor relu(x w1 + b1) w2 + b2, using Tensor.matmul and Tensor.add
+     *  (which adds a one-row tensor to every row). Disposes everything else it made. */
+    method Tensor forward(Tensor x) {
+        // TODO lesson 10.2
+        return null;
+    }
+}

@@ -1,86 +1,15 @@
 """The lesson catalogue: what each lesson delivers and how it is tested.
 
-Public test vectors live here (and are written to each lesson's .tst/.cmp
-files by `python3 -m grader --regen`). The grader always uses the vectors in
-this file, so editing a .cmp file can't make a broken chip pass.
+Public test vectors live here and in specs_hw.py (and are written to each
+lesson's .tst/.cmp files by `python3 -m grader --regen`). The grader always
+uses these vectors, so editing a .cmp file can't make a broken chip pass.
 """
 
 from __future__ import annotations
 
-import random
-from dataclasses import dataclass, field
-
-from .builtins import N2T_NAMES, REFERENCE
-from .reference import to_q88, unsigned
-
-EDGE16 = [0x0000, 0x0001, 0x00FF, 0x0100, 0x7FFF, 0x8000, 0x8001, 0xFF00, 0xFFFF]
-EDGE8 = [0x00, 0x01, 0x0F, 0x10, 0x7F, 0x80, 0xFE, 0xFF]
-
-
-@dataclass
-class ChipTest:
-    name: str
-    allowed: frozenset[str]
-    public: list[dict[str, int]]
-    random_count: int = 0
-    exhaustive: bool = False
-
-    @property
-    def ref(self):
-        return REFERENCE[self.name]
-
-    @property
-    def inputs(self):
-        return self.ref.inputs
-
-    @property
-    def outputs(self):
-        return self.ref.outputs
-
-    def hidden(self, rng: random.Random) -> list[dict[str, int]]:
-        if self.exhaustive:
-            (a, wa), (b, wb) = self.inputs
-            return [{a: x, b: y} for x in range(1 << wa) for y in range(1 << wb)]
-        vecs = []
-        for _ in range(self.random_count):
-            v = {}
-            for n, w in self.inputs:
-                edges = EDGE16 if w == 16 else EDGE8 if w == 8 else [0, 1]
-                if rng.random() < 0.25:
-                    v[n] = rng.choice(edges) & ((1 << w) - 1)
-                else:
-                    v[n] = rng.getrandbits(w)
-            vecs.append(v)
-        return vecs
-
-
-@dataclass
-class Lesson:
-    id: str
-    title: str
-    path: str          # relative to the lessons directory
-    kind: str          # 'hdl' or 'csv'
-    chips: list[ChipTest] = field(default_factory=list)
-    csv_file: str = ""
-
-    @property
-    def files(self) -> list[str]:
-        if self.kind == "csv":
-            return [self.csv_file]
-        return [f"{c.name}.hdl" for c in self.chips]
-
-
-def q(x: float) -> int:
-    return to_q88(x)
-
-
-def s16(x: int) -> int:
-    return unsigned(x, 16)
-
-
-def pair(v: int) -> tuple[int, int]:
-    v &= 0xFFFFFFFF
-    return (v >> 16) & 0xFFFF, v & 0xFFFF
+from .builtins import N2T_NAMES, REFERENCE  # noqa: F401
+from .model import *  # noqa: F401,F403
+from .model import ChipTest, Lesson, q, s16, pair  # noqa: F401
 
 
 def _add32_public():
@@ -163,6 +92,14 @@ LESSONS: list[Lesson] = [
         ChipTest("FMul", N2T | M1_CHIPS - {"FMul"}, _fmul_public(), random_count=1000),
     ]),
 ]
+
+from .specs_hw import hw_lessons  # noqa: E402
+
+LESSONS += hw_lessons()
+
+from .specs_soft import soft_lessons  # noqa: E402
+
+LESSONS += soft_lessons()
 
 BY_ID = {l.id: l for l in LESSONS}
 

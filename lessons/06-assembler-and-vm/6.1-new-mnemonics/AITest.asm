@@ -1,0 +1,47 @@
+// nand2AI lesson 6.1: every new mnemonic and symbol of Hack-AI.
+// Your assembler must turn this file into exactly AITest.hack.
+
+    @RNG
+    M=D
+    D=RAND
+    @256
+    D=FMUL(D,A)
+    @x
+    M=FMUL(D,M)
+    D=RELU(D)
+    AM=RELU(M)
+    D=RELU(A)
+    D=EXP(D)
+    MD=EXP(M)
+    A=EXP(A)
+    @1024
+    D=RECIP(A)
+    D=RECIP(D)
+    M=RECIP(M)
+    D=RSQRT(A)
+    AMD=RSQRT(D)
+    D=RSQRT(M)
+(LOOP)
+    @MXU
+    M=D
+    @MXU_B
+    M=D
+    @MXU_CTRL
+    M=1
+    @MXU_CTRL
+    D=M
+    @LOOP
+    D;JEQ
+    @MXU_C
+    D=M
+    @WADDR
+    M=D
+    @WDATA
+    D=M
+    @y
+    M=RELU(D)
+    RAND;JLT
+    @END
+(END)
+    @END
+    0;JMP

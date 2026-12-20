@@ -1,0 +1,31 @@
+// This file is part of nand2AI, lesson 8.4.
+// File name: MLP.jack
+
+/** A 2-2-1 network: 2 inputs, a hidden layer of 2 tanh neurons, 1 linear output. */
+class MLP {
+
+    /** Lesson 8.4: the 9 parameters, in this order: hidden neuron 0 (w0, w1, b),
+     *  hidden neuron 1 (w0, w1, b), output neuron (w0, w1, b). */
+    constructor MLP new(Array params) {
+        // TODO lesson 8.4
+        return this;
+    }
+
+    /** Lesson 8.4: the output Value for an Array of 2 input Values. */
+    method Value call(Array x) {
+        // TODO lesson 8.4
+        return null;
+    }
+
+    /** Lesson 8.4: parameter i (0 to 8, in the order above), as a Value. */
+    method Value param(int i) {
+        // TODO lesson 8.4
+        return null;
+    }
+
+    /** Lesson 8.4: set the grad of all 9 parameters to 0. */
+    method void zeroGrad() {
+        // TODO lesson 8.4
+        return;
+    }
+}

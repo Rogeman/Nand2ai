@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.1.
+// File name: SquareLUT.hdl
+
+/**
+ * 16-entry ROM: out = address * address.
+ * Don't write this by hand: generate it with lutgen.py.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP SquareLUT {
+    IN address[4];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

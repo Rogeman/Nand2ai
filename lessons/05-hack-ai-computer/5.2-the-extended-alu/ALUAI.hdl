@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 5.2.
+// File name: ALUAI.hdl
+
+/**
+ * The Hack ALU plus the AI operations. If ai=0 it is exactly the Hack ALU.
+ * If ai=1: op 0 FMul(x, y), 1 ReLU(u), 2 Exp(u), 3 Recip(u), 4 RSqrt(u), 5 rnd,
+ * 6 and 7 give 0, where u = srcD ? x : y. zr and ng describe out in both cases.
+ * Allowed parts: nand2tetris chips and your Module 1 to 3 chips.
+ */
+
+CHIP ALUAI {
+    IN x[16], y[16], zx, nx, zy, ny, f, no, ai, op[3], srcD, rnd[16];
+    OUT out[16], zr, ng;
+
+    PARTS:
+    // Put your code here:
+}

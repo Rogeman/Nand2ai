@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 5.4.
+// File name: MemoryAI.hdl
+
+/**
+ * Hack-AI data memory: RAM 0-16383, screen 16384-24575, keyboard 24576,
+ * plus 24578 WADDR (weight address register), 24579 WDATA (reads
+ * WeightROM[WADDR]), 24640-24703 the MXU. Other device addresses read 0.
+ * Allowed parts: nand2tetris chips, your Module 4 chips, and the course's WeightROM.
+ */
+
+CHIP MemoryAI {
+    IN in[16], load, address[15];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,15 @@
+// This file is part of nand2AI, lesson 2.1.
+// File name: ReLU16.hdl
+
+/**
+ * ReLU on a Q8.8 word: out = in if in >= 0, else 0.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP ReLU16 {
+    IN in[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,21 @@
+// nand2AI lesson 8.5 test program: train, then evaluate the four XOR cases.
+class Main {
+    function void main() {
+        var MLP m;
+        var Array x;
+        var Value p;
+        var int i;
+        let m = TrainXOR.run();
+        let x = Array.new(2);
+        let i = 0;
+        while (i < 4) {
+            let x[0] = Value.const((i / 2) * 256);
+            let x[1] = Value.const((i & 1) * 256);
+            let p = m.call(x);
+            do Test.output(p.data());
+            do p.freeGraph();
+            let i = i + 1;
+        }
+        return;
+    }
+}

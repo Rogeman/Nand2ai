@@ -1,0 +1,43 @@
+// nand2AI lesson 8.4 test program: one forward and backward pass of a 2-2-1 MLP on XOR.
+class Main {
+    function void main() {
+        var Array params, x, preds, targets;
+        var MLP m;
+        var Value loss, p;
+        var int i, n, before;
+        let before = Test.heapUsed();
+        let n = Test.input();
+        while (n > 0) {
+            let params = Array.new(9);
+            let i = 0;
+            while (i < 9) { let params[i] = Test.input(); let i = i + 1; }
+            let m = MLP.new(params);
+            let preds = Array.new(4);
+            let targets = Array.new(4);
+            let x = Array.new(2);
+            let i = 0;
+            while (i < 4) {
+                let x[0] = Value.const(Test.input());
+                let x[1] = Value.const(Test.input());
+                let targets[i] = Test.input();
+                let p = m.call(x);
+                let preds[i] = p;
+                do Test.output(p.data());
+                let i = i + 1;
+            }
+            let loss = Value.mse(preds, targets, 4);
+            do m.zeroGrad();
+            do loss.backward();
+            do Test.output(loss.data());
+            let i = 0;
+            while (i < 9) { let p = m.param(i); do Test.output(p.grad()); do Test.output(p.data()); let i = i + 1; }
+            do loss.freeGraph();
+            do x.dispose();
+            do preds.dispose();
+            do targets.dispose();
+            do params.dispose();
+            let n = n - 1;
+        }
+        return;
+    }
+}

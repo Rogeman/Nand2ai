@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.2.
+// File name: ExpROM.hdl
+
+/**
+ * 256-entry ROM: entry i = round(256 * e^((i - 256) / 32)).
+ * Don't write this by hand: generate it with lutgen.py.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP ExpROM {
+    IN address[8];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,20 @@
+// nand2AI lesson 5.5: computes RAM[2] = max(RAM[0], RAM[1]).
+@0
+D=M
+@1
+D=D-M
+@FIRST
+D;JGT
+@1
+D=M
+@STORE
+0;JMP
+(FIRST)
+@0
+D=M
+(STORE)
+@2
+M=D
+(END)
+@END
+0;JMP

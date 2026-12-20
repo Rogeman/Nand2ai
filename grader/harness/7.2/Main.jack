@@ -1,0 +1,16 @@
+// nand2AI lesson 7.2 test program.
+class Main {
+    function void main() {
+        var int n, x;
+        let n = Test.input();
+        while (n > 0) {
+            do Test.output(Fixed.fromInt(Test.input()));
+            do Test.output(Fixed.toInt(Test.input()));
+            do Test.output(Fixed.fromRatio(Test.input(), Test.input()));
+            do Fixed.print(Test.input());
+            do Output.println();
+            let n = n - 1;
+        }
+        return;
+    }
+}

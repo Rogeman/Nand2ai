@@ -1,0 +1,329 @@
+function Main.main 14
+call Test.heapUsed 0
+pop local 8
+call Test.input 0
+pop local 0
+label WT1
+push local 0
+push constant 0
+gt
+not
+if-goto WE1
+call Test.input 0
+pop local 1
+push constant 64
+call Array.new 1
+pop local 10
+push constant 0
+pop local 3
+label WT2
+push local 3
+push local 1
+lt
+not
+if-goto WE2
+push local 10
+push local 3
+add
+call Test.input 0
+call Value.new 1
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT2
+label WE2
+call Test.input 0
+pop local 2
+push constant 0
+pop local 4
+label WT3
+push local 4
+push local 2
+lt
+not
+if-goto WE3
+call Test.input 0
+pop local 5
+call Test.input 0
+pop local 6
+call Test.input 0
+pop local 7
+push local 5
+push constant 1
+eq
+not
+if-goto ELSE4
+push local 10
+push local 6
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 10
+push local 1
+push local 4
+add
+add
+push local 13
+push local 10
+push local 7
+add
+pop pointer 1
+push that 0
+call Value.add 2
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+label ELSE4
+push local 5
+push constant 2
+eq
+not
+if-goto ELSE5
+push local 10
+push local 6
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 10
+push local 1
+push local 4
+add
+add
+push local 13
+push local 10
+push local 7
+add
+pop pointer 1
+push that 0
+call Value.mul 2
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+label ELSE5
+push local 5
+push constant 3
+eq
+not
+if-goto ELSE6
+push local 10
+push local 6
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 10
+push local 1
+push local 4
+add
+add
+push local 13
+call Value.relu 1
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+label ELSE6
+push local 5
+push constant 4
+eq
+not
+if-goto ELSE7
+push local 10
+push local 6
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 10
+push local 1
+push local 4
+add
+add
+push local 13
+call Value.tanh 1
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+label ELSE7
+push local 5
+push constant 5
+eq
+not
+if-goto ELSE8
+push local 7
+push local 6
+sub
+push constant 1
+add
+pop local 9
+push local 9
+call Array.new 1
+pop local 11
+push local 9
+call Array.new 1
+pop local 12
+push constant 0
+pop local 3
+label WT9
+push local 3
+push local 9
+lt
+not
+if-goto WE9
+push local 11
+push local 3
+add
+push local 10
+push local 6
+push local 3
+add
+add
+pop pointer 1
+push that 0
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+push local 12
+push local 3
+add
+call Test.input 0
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT9
+label WE9
+push local 10
+push local 1
+push local 4
+add
+add
+push local 11
+push local 12
+push local 9
+call Value.mse 3
+pop temp 0
+pop pointer 1
+push temp 0
+pop that 0
+push local 11
+call Array.dispose 1
+pop temp 0
+push local 12
+call Array.dispose 1
+pop temp 0
+label ELSE8
+push local 4
+push constant 1
+add
+pop local 4
+goto WT3
+label WE3
+push local 10
+push local 1
+push local 2
+add
+push constant 1
+sub
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 13
+call Value.backward 1
+pop temp 0
+push local 13
+call Value.data 1
+call Test.output 1
+pop temp 0
+push constant 0
+pop local 3
+label WT10
+push local 3
+push local 1
+push local 2
+add
+lt
+not
+if-goto WE10
+push local 10
+push local 3
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 13
+call Value.grad 1
+call Test.output 1
+pop temp 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT10
+label WE10
+push local 10
+push local 1
+push local 2
+add
+push constant 1
+sub
+add
+pop pointer 1
+push that 0
+pop local 13
+push local 13
+call Value.freeGraph 1
+pop temp 0
+push constant 0
+pop local 3
+label WT11
+push local 3
+push local 1
+lt
+not
+if-goto WE11
+push local 10
+push local 3
+add
+pop pointer 1
+push that 0
+call Memory.deAlloc 1
+pop temp 0
+push local 3
+push constant 1
+add
+pop local 3
+goto WT11
+label WE11
+push local 10
+call Array.dispose 1
+pop temp 0
+push local 0
+push constant 1
+sub
+pop local 0
+goto WT1
+label WE1
+call Test.heapUsed 0
+push local 8
+sub
+call Test.output 1
+pop temp 0
+push constant 0
+return

@@ -1,0 +1,18 @@
+// This file is part of nand2AI, lesson 5.3.
+// File name: CPUAI.hdl
+
+/**
+ * The Hack-AI CPU: the Hack CPU, plus AI instructions (prefix 110) executed
+ * through ALUAI, plus an LFSR16 random-number generator that is seeded with
+ * 0xACE1 on reset and with outM when the program writes to address 24577,
+ * and steps after each RAND. Prefix 10x is a no-op.
+ * Allowed parts: nand2tetris chips, your Module 1 to 3 chips, AIDecode, ALUAI.
+ */
+
+CHIP CPUAI {
+    IN inM[16], instruction[16], reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+    // Put your code here:
+}

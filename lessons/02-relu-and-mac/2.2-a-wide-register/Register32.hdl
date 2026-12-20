@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 2.2.
+// File name: Register32.hdl
+
+/**
+ * A 32-bit register: if load(t) then out(t+1) = in(t), else out(t+1) = out(t).
+ * The value travels as inHi:inLo and outHi:outLo.
+ * Allowed parts: nand2tetris chips (Register included).
+ */
+
+CHIP Register32 {
+    IN inHi[16], inLo[16], load;
+    OUT outHi[16], outLo[16];
+
+    PARTS:
+    // Put your code here:
+}

@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 5.1.
+// File name: AIDecode.hdl
+
+/**
+ * Instruction decoder for Hack-AI. isA: bit 15 = 0. isC: prefix 111.
+ * isAI: prefix 110. fmul..rand: one-hot from op bits 8..6 (0..5), only when isAI.
+ * srcD: bit 9, only when isAI.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP AIDecode {
+    IN instruction[16];
+    OUT isA, isC, isAI, fmul, relu, exp, recip, rsqrt, rand, srcD;
+
+    PARTS:
+    // Put your code here:
+}
