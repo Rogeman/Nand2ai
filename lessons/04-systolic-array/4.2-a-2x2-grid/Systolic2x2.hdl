@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 4.2.
+// File name: Systolic2x2.hdl
+
+/**
+ * A 2 x 2 grid of PEs. a0, a1 enter rows 0 and 1 from the left; b0, b1 enter
+ * columns 0 and 1 from the top. cij is the output of the PE in row i, column j.
+ * clear goes to every PE.
+ * Allowed parts: nand2tetris chips and PE.
+ */
+
+CHIP Systolic2x2 {
+    IN a0[16], a1[16], b0[16], b1[16], clear;
+    OUT c00[16], c01[16], c10[16], c11[16];
+
+    PARTS:
+    // Put your code here:
+}

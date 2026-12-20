@@ -240,22 +240,73 @@ def parse_file(path: Path) -> ChipDecl:
 # --------------------------------------------------------------------------
 # Chip model
 # --------------------------------------------------------------------------
+#
+# A Chip is a chip *type*. Combinational chips have an `evaluate` function.
+# Clocked chips have a `factory` that makes an Instance with its own state;
+# an Instance has eval(args) -> outputs and clock(args), which latches state
+# at the end of a cycle (nand2tetris tick + tock). Each output lists the inputs
+# it depends on *combinationally* (`deps`), so feedback through a register is
+# not mistaken for a combinational loop.
+
+
+class Instance:
+    """A chip with state. Subclasses implement eval and clock."""
+
+    def eval(self, args: list[int]) -> list[int]:
+        raise NotImplementedError
+
+    def clock(self, args: list[int]) -> None:
+        pass
+
+
+class _Stateless(Instance):
+    def __init__(self, fn):
+        self.eval = fn
 
 
 @dataclass
 class Chip:
-    """Anything that can be evaluated: a builtin or a compiled HDL chip."""
-
     name: str
     inputs: list[tuple[str, int]]
     outputs: list[tuple[str, int]]
-    evaluate: Callable[[list[int]], list[int]]  # input values in order -> output values in order
+    evaluate: "Callable[[list[int]], list[int]] | None" = None
     source: str = "builtin"
+    factory: "Callable[[], Instance] | None" = None
+    deps: "list[frozenset[int]] | None" = None  # per output; None = every input
+
+    def __post_init__(self):
+        if self.deps is None:
+            every = frozenset(range(len(self.inputs)))
+            self.deps = [every for _ in self.outputs]
+
+    @property
+    def stateful(self) -> bool:
+        return self.factory is not None
+
+    def instance(self) -> Instance:
+        if self.factory is not None:
+            return self.factory()
+        return _Stateless(self.evaluate)
+
+    def _args(self, values: dict[str, int]) -> list[int]:
+        return [values.get(n, 0) & ((1 << w) - 1) for n, w in self.inputs]
+
+    def _named(self, outs: list[int]) -> dict[str, int]:
+        return {n: v for (n, _), v in zip(self.outputs, outs)}
 
     def run(self, values: dict[str, int]) -> dict[str, int]:
-        args = [values.get(n, 0) & ((1 << w) - 1) for n, w in self.inputs]
-        outs = self.evaluate(args)
-        return {n: v for (n, _), v in zip(self.outputs, outs)}
+        """Evaluate a combinational chip once."""
+        return self._named(self.instance().eval(self._args(values)))
+
+    def run_sequence(self, steps: list[dict[str, int]]) -> list[dict[str, int]]:
+        """Power on, then for each step: set inputs, clock (tick + tock), read outputs."""
+        inst = self.instance()
+        res = []
+        for v in steps:
+            a = self._args(v)
+            inst.clock(a)
+            res.append(self._named(inst.eval(a)))
+        return res
 
 
 @dataclass
@@ -304,6 +355,69 @@ class Library:
                 self.loading.discard(name)
         self.cache[name] = chip
         return chip
+
+
+def _gather(segs: list[_Seg], sig: list[int]) -> int:
+    v = 0
+    for s in segs:
+        if s.sig < 0:
+            v |= s.sig_lo << s.pin_lo
+        else:
+            v |= ((sig[s.sig] >> s.sig_lo) & ((1 << s.width) - 1)) << s.pin_lo
+    return v
+
+
+def _schedule(steps: list[_Step], writers_of_input, split: bool):
+    """Order (step, outputs) nodes so every node runs after the nodes it reads.
+
+    Returns a list of (step index, list of output pin indexes), or raises
+    _Loop(step index) if there is a combinational loop.
+    """
+    nodes = []  # (step, outs, needed input pins)
+    for si, st in enumerate(steps):
+        outs = list(range(len(st.chip.outputs)))
+        if split:
+            groups: dict[frozenset[int], list[int]] = {}
+            for o in outs:
+                groups.setdefault(st.chip.deps[o], []).append(o)
+            for d, os_ in groups.items():
+                nodes.append((si, os_, d))
+        else:
+            need = frozenset().union(*[st.chip.deps[o] for o in outs]) if outs else frozenset()
+            nodes.append((si, outs, need))
+    # which node writes each (step, out)
+    node_of = {}
+    for ni, (si, os_, _) in enumerate(nodes):
+        for o in os_:
+            node_of[(si, o)] = ni
+    deps = []
+    for si, os_, need in nodes:
+        d = set()
+        for pin in need:
+            for (wsi, wo) in writers_of_input(si, pin):
+                d.add(node_of[(wsi, wo)])
+        deps.append(d)
+    order, state = [], [0] * len(nodes)
+
+    def visit(n):
+        if state[n] == 2:
+            return
+        if state[n] == 1:
+            raise _Loop(nodes[n][0])
+        state[n] = 1
+        for d in deps[n]:
+            visit(d)
+        state[n] = 2
+        order.append(n)
+
+    for n in range(len(nodes)):
+        visit(n)
+    return [(nodes[n][0], nodes[n][1]) for n in order]
+
+
+class _Loop(Exception):
+    def __init__(self, step):
+        self.step = step
 
 
 def compile_chip(decl: ChipDecl, lib: Library) -> Chip:
@@ -359,9 +473,9 @@ def compile_chip(decl: ChipDecl, lib: Library) -> Chip:
                     add_signal(right.name, hi - lo + 1, "internal")
         resolved.append((p, chip, pin_w, is_out))
 
-    writers: dict[int, set[int]] = {}       # signal -> steps writing it
-    written_bits: dict[int, set[int]] = {}  # signal -> bits written
-    readers: dict[int, set[int]] = {}       # signal -> steps reading it
+    sig_writers: dict[int, set[tuple[int, int]]] = {}  # signal -> (step, out pin) writing it
+    written_bits: dict[int, set[int]] = {}
+    readers: dict[int, set[int]] = {}
     steps: list[_Step] = []
 
     for si, (p, chip, pin_w, is_out) in enumerate(resolved):
@@ -411,7 +525,7 @@ def compile_chip(decl: ChipDecl, lib: Library) -> Chip:
                 if bits & prev:
                     raise HDLError(f"'{right.text()}' is driven by more than one part output", f, right.line)
                 prev |= bits
-                writers.setdefault(sid, set()).add(si)
+                sig_writers.setdefault(sid, set()).add((si, out_pos[left.name]))
                 out_segs[out_pos[left.name]].append(_Seg(sid, slo, width, plo))
             else:
                 if kind[right.name] == "out":
@@ -424,58 +538,99 @@ def compile_chip(decl: ChipDecl, lib: Library) -> Chip:
 
     # Every internal pin that is read must be written.
     for name, sid in index.items():
-        if kind[name] == "internal" and sid in readers and sid not in writers:
+        if kind[name] == "internal" and sid in readers and sid not in sig_writers:
             raise HDLError(f"internal pin '{name}' is read but nothing drives it", f)
 
-    # Topological order of steps.
-    deps: list[set[int]] = [set() for _ in steps]
-    for sid, rs in readers.items():
-        for r in rs:
-            deps[r] |= writers.get(sid, set())
-    order: list[int] = []
-    state = [0] * len(steps)  # 0 new, 1 visiting, 2 done
+    def writers_of_input(si: int, pin: int):
+        out = set()
+        for s in steps[si].in_segs[pin]:
+            if s.sig >= 0:
+                out |= sig_writers.get(s.sig, set())
+        return out
 
-    def visit(s: int):
-        if state[s] == 2:
-            return
-        if state[s] == 1:
+    try:
+        plan = _schedule(steps, writers_of_input, split=False)
+    except _Loop:
+        try:
+            plan = _schedule(steps, writers_of_input, split=True)
+        except _Loop as e:
+            st = steps[e.step]
             raise HDLError(
-                f"combinational loop through part '{steps[s].chip.name}' (line {steps[s].line}): "
+                f"combinational loop through part '{st.chip.name}' (line {st.line}): "
                 "a part's output feeds back into its own input without a clocked chip in between", f)
-        state[s] = 1
-        for d in deps[s]:
-            visit(d)
-        state[s] = 2
-        order.append(s)
-
-    for s in range(len(steps)):
-        visit(s)
-    ordered = [steps[s] for s in order]
 
     n_in = len(decl.inputs)
     n_sig = len(index)
     out_idx = [index[n] for n, _ in decl.outputs]
 
-    def evaluate(args: list[int]) -> list[int]:
-        sig = [0] * n_sig
-        sig[:n_in] = args
-        for st in ordered:
-            vals = []
-            for segs in st.in_segs:
-                v = 0
-                for s in segs:
-                    if s.sig < 0:
-                        v |= s.sig_lo << s.pin_lo
-                    else:
-                        v |= ((sig[s.sig] >> s.sig_lo) & ((1 << s.width) - 1)) << s.pin_lo
-                vals.append(v)
-            outs = st.chip.evaluate(vals)
-            for segs, v in zip(st.out_segs, outs):
-                for s in segs:
-                    sig[s.sig] |= ((v >> s.pin_lo) & ((1 << s.width) - 1)) << s.sig_lo
-        return [sig[i] for i in out_idx]
+    # Combinational dependencies of this chip's outputs on its inputs.
+    sig_dep: list[set[int]] = [set() for _ in range(n_sig)]
+    for i in range(n_in):
+        sig_dep[i] = {i}
+    for si, outs in plan:
+        st = steps[si]
+        for o in outs:
+            d = set()
+            for pin in st.chip.deps[o]:
+                for s in st.in_segs[pin]:
+                    if s.sig >= 0:
+                        d |= sig_dep[s.sig]
+            for s in st.out_segs[o]:
+                sig_dep[s.sig] |= d
+    deps = [frozenset(sig_dep[i]) for i in out_idx]
 
-    return Chip(decl.name, decl.inputs, decl.outputs, evaluate, source=f)
+    plan_t = [(steps[si], si, tuple(outs)) for si, outs in plan]
+    stateful_steps = [si for si, st in enumerate(steps) if st.chip.stateful]
+
+    if not stateful_steps:
+        fns = [st.chip.evaluate for st in steps]
+
+        def evaluate(args: list[int]) -> list[int]:
+            sig = [0] * n_sig
+            sig[:n_in] = args
+            for st, si, outs in plan_t:
+                res = fns[si]([_gather(segs, sig) for segs in st.in_segs])
+                for o in outs:
+                    v = res[o]
+                    for s in st.out_segs[o]:
+                        sig[s.sig] |= ((v >> s.pin_lo) & ((1 << s.width) - 1)) << s.sig_lo
+            return [sig[i] for i in out_idx]
+
+        return Chip(decl.name, decl.inputs, decl.outputs, evaluate, source=f, deps=deps)
+
+    class _Composite(Instance):
+        def __init__(self):
+            self.parts = [st.chip.instance() for st in steps]
+            self.last_args = None
+            self.last_sig = None
+
+        def _run(self, args):
+            if args == self.last_args:
+                return self.last_sig
+            sig = [0] * n_sig
+            sig[:n_in] = args
+            parts = self.parts
+            for st, si, outs in plan_t:
+                res = parts[si].eval([_gather(segs, sig) for segs in st.in_segs])
+                for o in outs:
+                    v = res[o]
+                    for s in st.out_segs[o]:
+                        sig[s.sig] |= ((v >> s.pin_lo) & ((1 << s.width) - 1)) << s.sig_lo
+            self.last_args, self.last_sig = list(args), sig
+            return sig
+
+        def eval(self, args):
+            sig = self._run(args)
+            return [sig[i] for i in out_idx]
+
+        def clock(self, args):
+            sig = self._run(args)
+            for si in stateful_steps:
+                st = steps[si]
+                self.parts[si].clock([_gather(segs, sig) for segs in st.in_segs])
+            self.last_args = None
+
+    return Chip(decl.name, decl.inputs, decl.outputs, None, source=f, factory=_Composite, deps=deps)
 
 
 def part_names(path: Path) -> list[tuple[str, int]]:

@@ -16,7 +16,7 @@ import random
 import sys
 from pathlib import Path
 
-from .cmpfile import cmp_text, tst_text
+from .cmpfile import cmp_text, seq_cmp_text, seq_tst_text, tst_text
 from .runner import FAIL, NOT_STARTED, PASS, grade_lesson
 from .specs import BY_ID, LESSONS
 
@@ -53,15 +53,30 @@ def _summary_md(results) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _test_files(ct):
+    """The public .tst and .cmp text for a chip, or None if it has no vector tests."""
+    if not ct.public:
+        return None
+    if ct.setup:
+        ct.setup()
+    pins = ct.inputs + ct.outputs
+    if ct.sequential:
+        rows = [{**v, **o} for v, o in zip(ct.public, ct.ref.run_sequence(ct.public))]
+        return seq_tst_text(ct.name, ct.inputs, pins, rows), seq_cmp_text(pins, rows)
+    rows = [{**v, **ct.ref.run(v)} for v in ct.public]
+    return tst_text(ct.name, ct.inputs, pins, rows), cmp_text(pins, rows)
+
+
 def regen(lessons_dir: Path):
     for l in LESSONS:
         for ct in l.chips:
             d = lessons_dir / l.path
             d.mkdir(parents=True, exist_ok=True)
-            rows = [{**v, **ct.ref.run(v)} for v in ct.public]
-            pins = ct.inputs + ct.outputs
-            (d / f"{ct.name}.tst").write_text(tst_text(ct.name, ct.inputs, pins, rows))
-            (d / f"{ct.name}.cmp").write_text(cmp_text(pins, rows))
+            files = _test_files(ct)
+            if files is None:
+                continue
+            (d / f"{ct.name}.tst").write_text(files[0])
+            (d / f"{ct.name}.cmp").write_text(files[1])
             print(f"wrote {l.path}/{ct.name}.tst and .cmp")
 
 
@@ -70,10 +85,8 @@ def selftest(lessons_dir: Path) -> int:
     for l in LESSONS:
         for ct in l.chips:
             d = lessons_dir / l.path
-            rows = [{**v, **ct.ref.run(v)} for v in ct.public]
-            pins = ct.inputs + ct.outputs
-            for suffix, text in ((".cmp", cmp_text(pins, rows)),
-                                 (".tst", tst_text(ct.name, ct.inputs, pins, rows))):
+            files = _test_files(ct)
+            for suffix, text in (((".tst", files[0]), (".cmp", files[1])) if files else ()):
                 f = d / f"{ct.name}{suffix}"
                 if not f.exists() or f.read_text() != text:
                     print(f"out of date: {f} (run --regen)")
@@ -82,8 +95,15 @@ def selftest(lessons_dir: Path) -> int:
             if not stub.exists():
                 print(f"missing stub: {stub}")
                 problems += 1
-        if l.kind == "csv" and not (lessons_dir / l.path / l.csv_file).exists():
-            print(f"missing starter: {l.path}/{l.csv_file}")
+        starters = ([l.csv_file] if l.kind == "csv" else []) + l.extra_files
+        if l.soft is not None:
+            starters += l.soft.starters
+        for name in starters:
+            if not (lessons_dir / l.path / name).exists():
+                print(f"missing starter: {l.path}/{name}")
+                problems += 1
+        if not (lessons_dir / l.path / "README.md").exists() and l.kind != "csv":
+            print(f"missing README: {l.path}")
             problems += 1
     print("selftest:", "ok" if problems == 0 else f"{problems} problem(s)")
     return 1 if problems else 0

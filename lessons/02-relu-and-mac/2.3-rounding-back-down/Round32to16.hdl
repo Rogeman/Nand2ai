@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 2.3.
+// File name: Round32to16.hdl
+
+/**
+ * Q16.16 -> Q8.8: round to nearest (halfway cases round up), then saturate
+ * to 0x7FFF / 0x8000 if the result doesn't fit.
+ * Allowed parts: nand2tetris chips and your Module 1 chips.
+ */
+
+CHIP Round32to16 {
+    IN inHi[16], inLo[16];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

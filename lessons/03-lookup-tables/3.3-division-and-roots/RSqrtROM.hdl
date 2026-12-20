@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 3.3.
+// File name: RSqrtROM.hdl
+
+/**
+ * 256-entry ROM: entry i = round(32768 / sqrt(i / 128)) for i >= 64, 0 below.
+ * Don't write this by hand: generate it with lutgen.py.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP RSqrtROM {
+    IN address[8];
+    OUT out[16];
+
+    PARTS:
+    // Put your code here:
+}

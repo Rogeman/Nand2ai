@@ -1,0 +1,17 @@
+// This file is part of nand2AI, lesson 2.4.
+// File name: MAC.hdl
+
+/**
+ * Multiply-accumulate. On each clock: acc = (clear ? 0 : acc) + (en ? a*b : 0),
+ * where a*b is the exact 32-bit (Q16.16) product. accHi:accLo show acc;
+ * out is acc rounded to Q8.8 (Round32to16).
+ * Allowed parts: nand2tetris chips, your Module 1 chips, Register32, Round32to16.
+ */
+
+CHIP MAC {
+    IN a[16], b[16], en, clear;
+    OUT accHi[16], accLo[16], out[16];
+
+    PARTS:
+    // Put your code here:
+}

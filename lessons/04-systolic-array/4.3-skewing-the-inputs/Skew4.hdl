@@ -1,0 +1,16 @@
+// This file is part of nand2AI, lesson 4.3.
+// File name: Skew4.hdl
+
+/**
+ * Delay lines: s0 = r0 (no delay), s1 = r1 one clock ago, s2 = r2 two clocks
+ * ago, s3 = r3 three clocks ago.
+ * Allowed parts: nand2tetris chips.
+ */
+
+CHIP Skew4 {
+    IN r0[16], r1[16], r2[16], r3[16];
+    OUT s0[16], s1[16], s2[16], s3[16];
+
+    PARTS:
+    // Put your code here:
+}

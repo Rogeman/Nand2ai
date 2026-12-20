@@ -50,6 +50,33 @@ def tst_text(chip: str, inputs: list[tuple[str, int]], pins: list[tuple[str, int
     return "\n".join(out)
 
 
+TIME_W = 6
+
+
+def seq_cmp_text(pins, rows) -> str:
+    lines = ["|" + "time".center(TIME_W) + "|" + "|".join(_center(n) for n, _ in pins) + "|"]
+    for t, r in enumerate(rows, start=1):
+        lines.append("| " + str(t).ljust(TIME_W - 1) + "|" + "|".join(_value(r[n], w) for n, w in pins) + "|")
+    return "\n".join(lines) + "\n"
+
+
+def seq_tst_text(chip, inputs, pins, rows) -> str:
+    out = [
+        f"// Public test for {chip}.hdl (nand2AI). Generated from the course reference model.",
+        f"// Each step sets the inputs, runs one clock cycle (tick, tock) and records the outputs.",
+        "",
+        f"load {chip}.hdl,",
+        f"output-file {chip}.out,",
+        f"compare-to {chip}.cmp,",
+        "output-list time%S1.4.1 " + " ".join(f"{n}%D{LPAD}.{LEN}.{RPAD}" for n, _ in pins) + ";",
+        "",
+    ]
+    for r in rows:
+        sets = ", ".join(f"set {n} {signed(r[n], w) if w > 1 else r[n]}" for n, w in inputs)
+        out.append((sets + ",\n" if sets else "") + "tick,\ntock,\noutput;\n")
+    return "\n".join(out)
+
+
 def parse_cmp(path: Path) -> tuple[list[str], list[list[str]]]:
     """Returns (column names, rows of cell strings). '*' cells mean 'don't care'."""
     lines = [l for l in path.read_text().splitlines() if l.strip()]
