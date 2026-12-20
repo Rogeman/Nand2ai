@@ -324,10 +324,10 @@ def c103(rng, public):
     return [_block_case(rng, public, False), _block_case(rng, public, True)]
 
 
-def random_rom(rng):
-    """A random weight ROM with sensible ranges (lesson 10.4's tests)."""
+def random_rom(rng, tok=(-256, 256)):
+    """A random weight ROM with sensible ranges (the tests of lessons 10.4 to 12.3)."""
     from .qmodel import LAYOUT, ROM_WORDS
-    rng2 = {"tok": (-256, 256), "pos": (-128, 128), "g1": (192, 320), "g2": (192, 320), "gf": (192, 320),
+    rng2 = {"tok": tok, "pos": (-128, 128), "g1": (192, 320), "g2": (192, 320), "gf": (192, 320),
             "b1": (-64, 64), "b2": (-64, 64)}
     rom = [0] * ROM_WORDS
     for name, (a, r, c) in LAYOUT.items():
@@ -352,6 +352,55 @@ def c104(rng, public):
 MODEL_104 = ["Model.new", "Model.forward", "Model.step", "Model.reset"]
 
 
+# ---------------------------------------------------------------- module 12
+
+LIMIT_12 = 400_000_000  # one Model.step is about a million VM commands
+
+
+def c121(rng, public):
+    prompts = ["", "kri", "Ann-Mar'y Lee"] if public else \
+        ["".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(rng.randint(3, 8))) for _ in range(3)]
+    inp = [len(prompts)]
+    for p in prompts:
+        inp += [len(p)] + [ord(c) for c in p]
+    return [{"inputs": inp, "weights": random_rom(rng, (-80, 80))}]
+
+
+def c122(rng, public):
+    sets = []
+    if public:
+        flat = [[0] * 32]
+        peaked = [[R.to_q88(8) if j == 5 else 0 for j in range(32)]]
+        ramp = [[R.to_q88(j / 8) for j in range(32)]]
+        sets = [(0xACE1, 256, flat * 4), (0xACE1, 256, peaked + ramp * 3), (1, 512, ramp * 4), (99, 64, ramp * 4)]
+    else:
+        for _ in range(4):
+            sets.append((rng.randint(1, 65535), rng.choice([128, 192, 256, 384, 512]),
+                         rand_t(rng, 12, 32, -1024, 1024)))
+    inp = [len(sets)]
+    for seed, inv_t, rows in sets:
+        inp += [seed, inv_t] + tensor_in(rows)
+    return [inp]
+
+
+def c123(rng, public):
+    if public:
+        return [{"inputs": [0, 0xACE1, 3, 256], "weights": random_rom(rng, (-80, 80))},
+                {"inputs": [1, 3], "weights": random_rom(rng, (-80, 80)), "keyboard": 75}]
+    rom = random_rom(rng, (-80, 80))
+    return [{"inputs": [0, rng.randint(1, 65535), 3, rng.choice([192, 256, 384])], "weights": rom},
+            {"inputs": [1, 2], "weights": rom, "keyboard": rng.randint(32, 126)}]
+
+
+def check123(got, want, inp, label):
+    from .jackref3 import LOG, LOG_SIZE
+    g, w = got.mem[LOG:LOG + LOG_SIZE], want.mem[LOG:LOG + LOG_SIZE]
+    for k, (a, b) in enumerate(zip(g, w)):
+        if a != b:
+            return f"RAM[{LOG + k}] (log entry {k}) is {a}, expected {b} ({chr(b) if 32 <= b < 127 else b})"
+    return None
+
+
 VALUE_81 = ["Value.new", "Value.const", "Value.data", "Value.grad", "Value.setData", "Value.setGrad",
             "Value.add", "Value.mul", "Value.step"]
 
@@ -366,6 +415,7 @@ def soft_lessons() -> list[Lesson]:
     M9 = "09-attention"
     M10 = "10-transformer"
     M11 = "11-training"
+    M12 = "12-capstone"
     return [
         Lesson("6.1", "New mnemonics", f"{M6}/6.1-new-mnemonics", "soft",
                soft=SoftTest("assembler", ["AITest.asm", "AITest.hack"])),
@@ -437,4 +487,15 @@ def soft_lessons() -> list[Lesson]:
                soft=SoftTest("pyquant", [], {"name": "quantize.py"})),
         Lesson("11.5", "Burning the ROM", f"{M11}/11.5-burning-the-rom", "soft",
                soft=SoftTest("pyrom", [], {"name": "romgen.py, weights.rom"})),
+    ] + [
+        Lesson("12.1", "Greedy decoding", f"{M12}/12.1-greedy-decoding", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Generate.complete"], "cases": c121,
+                                          "limit": LIMIT_12})),
+        Lesson("12.2", "Sampling", f"{M12}/12.2-sampling", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Sample.pick"], "cases": c122})),
+        Lesson("12.3", "On screen", f"{M12}/12.3-on-screen", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Generate.words", "Generate.run"], "cases": c123, "limit": LIMIT_12,
+                                          "check": check123})),
+        Lesson("12.4", "Final submission", f"{M12}/12.4-final-submission", "soft",
+               soft=SoftTest("capstone", [])),
     ]

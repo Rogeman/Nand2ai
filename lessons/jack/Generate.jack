@@ -1,0 +1,38 @@
+// This file is part of nand2AI, lessons 12.1 and 12.3.
+// File name: Generate.jack
+
+/**
+ * Making the model write.
+ *
+ * Replace each "// TODO" body with your code. You may add helper functions and statics.
+ */
+class Generate {
+
+    /** Lesson 12.1: greedy completion. Resets m, steps the model on '.' (token 0) and on
+     *  each character of prompt, then repeatedly prints (Output.printChar) the character
+     *  of the highest-scoring token (Tensor.argmax) and feeds that token back in. Stops after
+     *  printing '.', or after printing the character predicted at the last position (15). */
+    function void complete(Model m, String prompt) {
+        // TODO lesson 12.1
+        return;
+    }
+
+    /** Lesson 12.3: count sampled words. Each word: reset m, start from token 0, and step
+     *  the model on each new token; draw the next one with Sample.pick(logits, invT).
+     *  A word ends when the drawn token is 0, or after the character drawn at the last
+     *  position (15); then '.' is written. Every character written, '.' included, goes to
+     *  the screen (Output.printChar) and to the RAM log: the k-th character since this call
+     *  started goes to RAM[24480 + k], for k < 96. */
+    function void words(Model m, int count, int invT) {
+        // TODO lesson 12.3
+        return;
+    }
+
+    /** Lesson 12.3: the whole program. Builds the model, waits until a key is pressed,
+     *  seeds the random-number generator with the key's code (Memory.poke(24577, key)),
+     *  and writes count words at temperature 1.0 (invT = 256). */
+    function void run(int count) {
+        // TODO lesson 12.3
+        return;
+    }
+}

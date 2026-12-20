@@ -76,6 +76,22 @@ def translate_vm(vm_text: str, name="Prog", root: Path = ROOT) -> str:
     return text
 
 
+def translate_dir(files: dict[str, str], root: Path = ROOT) -> str:
+    """Translate a whole program (class name -> VM text) in directory mode, with bootstrap code."""
+    d = Path(tempfile.mkdtemp()) / "Prog"
+    d.mkdir()
+    for n, text in files.items():
+        (d / f"{n}.vm").write_text(text)
+    run_tool("vm_translator", d, root, timeout=300)
+    out = d / "Prog.asm"
+    if not out.exists():
+        raise ToolError("the VM translator didn't write Prog.asm inside the Prog directory "
+                        "(directory mode, as in nand2tetris project 8)")
+    text = out.read_text()
+    shutil.rmtree(d.parent, ignore_errors=True)
+    return text
+
+
 def compile_jack(sources: dict[str, str], root: Path = ROOT) -> dict[str, str]:
     """Compile a set of Jack classes (name -> source). Returns name -> VM text."""
     d = Path(tempfile.mkdtemp()) / "Prog"

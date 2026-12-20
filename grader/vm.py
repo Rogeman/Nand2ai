@@ -36,7 +36,8 @@ class Halt(Exception):
 
 
 class TooLong(VMError):
-    pass
+    def __init__(self, limit):
+        super().__init__(f"the program ran more than {limit:,} VM commands (an endless loop, or far too slow)")
 
 
 def parse_vm(files: dict[str, str]):

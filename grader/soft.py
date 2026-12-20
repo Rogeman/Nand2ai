@@ -202,6 +202,15 @@ def grade_vm_translator(lesson, here: Path, root: Path, rng):
     for f in sorted(here.glob("*.vm")):
         progs.append(("public", f.stem, [l.split("//")[0].split() for l in f.read_text().splitlines()
                                         if l.split("//")[0].strip()]))
+    cmp = []
+    for x, y in ((30000, -30000), (-30000, 30000), (32767, -32768), (-32768, 1), (5, 5), (-1, 0), (20000, -20000)):
+        for op in ("lt", "gt"):
+            for v in (x, y):
+                cmp += [["push", "constant", str(abs(v) if v != -32768 else 32767)]]
+                if v < 0:
+                    cmp += [["neg"]] if v != -32768 else [["neg"], ["push", "constant", "1"], ["sub"]]
+            cmp += [[op]]
+    progs.append(("hidden", "Compare", cmp))
     for k in range(5):
         progs.append(("hidden", f"Hidden{k}", gen_vm_program(rng)))
     counts = {"public": 0, "hidden": 0}
@@ -223,7 +232,7 @@ def grade_vm_translator(lesson, here: Path, root: Path, rng):
                 return [res]
         counts[label] += 1
     res.checks.append(("public tests", True, f"{counts['public']} program(s) passed"))
-    res.checks.append(("hidden tests", True, f"{counts['hidden']} generated programs passed"))
+    res.checks.append(("hidden tests", True, f"{counts['hidden']} programs passed (comparisons and generated ones)"))
     res.status = PASS
     return [res]
 
@@ -412,9 +421,11 @@ GRADERS["jackcompiler"] = grade_jack_compiler
 
 
 def _register_python():
+    from .capstone import grade_capstone
     from .pygrade import GRADERS as PY, grade_python
     for k in PY:
         GRADERS[k] = grade_python
+    GRADERS["capstone"] = grade_capstone
 
 
 _register_python()

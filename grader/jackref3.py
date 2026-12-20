@@ -241,8 +241,87 @@ def module10_builtins():
     }
 
 
+# ---------------------------------------------------------------- module 12
+
+LOG = 24480       # Generate.words writes character k to RAM[LOG + k] ...
+LOG_SIZE = 96     # ... for k < LOG_SIZE
+INV_T = 256       # Generate.run samples at temperature 1.0
+
+
+def _row0(vm, t):
+    r = _rows(vm, t)[0]
+    _t_dispose(vm, t)
+    return r
+
+
+def sample_pick(vm, logits, inv_t):
+    u = vm.rng & 255
+    vm.rng = R.lfsr_next(vm.rng)
+    return M.sample(_rows(vm, logits)[0], inv_t, u)
+
+
+def gen_complete(vm, md, prompt):
+    from .vmos import _print_char, str_value
+    model_reset(vm, md)
+    logits = model_step(vm, md, 0)
+    for ch in str_value(vm, prompt):
+        _t_dispose(vm, logits)
+        logits = model_step(vm, md, M.token(ord(ch)))
+    while True:
+        t = Q.argmax_row(_row0(vm, logits))
+        _print_char(vm, M.char(t))
+        if t == 0 or vm.mem[md + MT] >= M.N:
+            return 0
+        logits = model_step(vm, md, t)
+
+
+def _emit(vm, c, k):
+    from .vmos import _print_char
+    _print_char(vm, c)
+    if k < LOG_SIZE:
+        vm.mem[LOG + k] = c
+    return k + 1
+
+
+def gen_words(vm, md, count, inv_t):
+    k = 0
+    for _ in range(S(count)):
+        model_reset(vm, md)
+        t = 0
+        while True:
+            lg = model_step(vm, md, t)
+            t = sample_pick(vm, lg, inv_t)
+            _t_dispose(vm, lg)
+            if t == 0:
+                break
+            k = _emit(vm, M.char(t), k)
+            if vm.mem[md + MT] >= M.N:
+                break
+        k = _emit(vm, M.char(0), k)
+    return 0
+
+
+def gen_run(vm, count):
+    if vm.keyboard == 0:  # the VM emulator's keyboard never changes during a run
+        _err("Generate.run: waiting for a key that never comes")
+    vm.rng = vm.keyboard
+    md = model_new(vm)
+    gen_words(vm, md, count, INV_T)
+    return 0
+
+
+def module12_builtins():
+    return {
+        "Sample.pick": sample_pick,
+        "Generate.complete": gen_complete,
+        "Generate.words": gen_words,
+        "Generate.run": gen_run,
+    }
+
+
 def more_builtins():
     out = {}
     out.update(module9_builtins())
     out.update(module10_builtins())
+    out.update(module12_builtins())
     return out

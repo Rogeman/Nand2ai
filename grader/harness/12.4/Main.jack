@@ -1,0 +1,8 @@
+// nand2AI lesson 12.4: the program the grader builds with your toolchain.
+// A key is already pressed when the machine starts; its code seeds the RNG.
+class Main {
+    function void main() {
+        do Generate.run(2);
+        return;
+    }
+}

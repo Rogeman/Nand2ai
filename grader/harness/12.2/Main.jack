@@ -1,0 +1,64 @@
+// nand2AI lesson 12.2 test program: sampling with a fixed seed.
+class Main {
+    function void main() {
+        var int n, invT, i;
+        var Tensor t, r;
+        let n = Test.input();
+        while (n > 0) {
+            do Memory.poke(24577, Test.input());
+            let invT = Test.input();
+            let t = Main.read();
+            let i = 0;
+            while (i < t.rows()) {
+                let r = Main.row(t, i);
+                do Test.output(Sample.pick(r, invT));
+                do r.dispose();
+                let i = i + 1;
+            }
+            do t.dispose();
+            let n = n - 1;
+        }
+        return;
+    }
+    /** Reads a tensor from the test input: rows, cols, then the values row by row. */
+    function Tensor read() {
+        var int r, c, i, j;
+        var Tensor t;
+        let r = Test.input();
+        let c = Test.input();
+        let t = Tensor.new(r, c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do t.set(i, j, Test.input()); let j = j + 1; }
+            let i = i + 1;
+        }
+        return t;
+    }
+
+    /** Writes a tensor to the test output: rows, cols, then the values. */
+    function void write(Tensor t) {
+        var int r, c, i, j;
+        let r = t.rows();
+        let c = t.cols();
+        do Test.output(r);
+        do Test.output(c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do Test.output(t.get(i, j)); let j = j + 1; }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Row i of t as a new 1 x cols tensor. */
+    function Tensor row(Tensor t, int i) {
+        var Tensor r;
+        var int j;
+        let r = Tensor.new(1, t.cols());
+        let j = 0;
+        while (j < t.cols()) { do r.set(0, j, t.get(i, j)); let j = j + 1; }
+        return r;
+    }
+}
