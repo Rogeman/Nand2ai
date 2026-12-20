@@ -1,0 +1,66 @@
+// nand2AI lesson 9.2 test program: queries, keys and values.
+class Main {
+    function void main() {
+        var int n;
+        var Tensor x, wq, wk, wv, wo, y;
+        var Attention att;
+        let wq = Main.read();
+        let wk = Main.read();
+        let wv = Main.read();
+        let wo = Main.read();
+        let att = Attention.new(wq, wk, wv, wo);
+        let n = Test.input();
+        while (n > 0) {
+            let x = Main.read();
+            do att.qkv(x);
+            do Main.write(att.q());
+            do Main.write(att.k());
+            do Main.write(att.v());
+            do x.dispose();
+            let n = n - 1;
+        }
+        return;
+    }
+
+    /** Reads a tensor from the test input: rows, cols, then the values row by row. */
+    function Tensor read() {
+        var int r, c, i, j;
+        var Tensor t;
+        let r = Test.input();
+        let c = Test.input();
+        let t = Tensor.new(r, c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do t.set(i, j, Test.input()); let j = j + 1; }
+            let i = i + 1;
+        }
+        return t;
+    }
+
+    /** Writes a tensor to the test output: rows, cols, then the values. */
+    function void write(Tensor t) {
+        var int r, c, i, j;
+        let r = t.rows();
+        let c = t.cols();
+        do Test.output(r);
+        do Test.output(c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do Test.output(t.get(i, j)); let j = j + 1; }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Row i of t as a new 1 x cols tensor. */
+    function Tensor row(Tensor t, int i) {
+        var Tensor r;
+        var int j;
+        let r = Tensor.new(1, t.cols());
+        let j = 0;
+        while (j < t.cols()) { do r.set(0, j, t.get(i, j)); let j = j + 1; }
+        return r;
+    }
+}

@@ -1,0 +1,69 @@
+// nand2AI lesson 9.1 test program: characters to tokens, tokens to vectors.
+class Main {
+    function void main() {
+        var int n, i, len;
+        var Array toks;
+        var Tensor tok, pos, x;
+        let n = Test.input();
+        while (n > 0) { do Test.output(Embed.token(Test.input())); let n = n - 1; }
+        let n = Test.input();
+        while (n > 0) { do Test.output(Embed.char(Test.input())); let n = n - 1; }
+        let tok = Main.read();
+        let pos = Main.read();
+        let n = Test.input();
+        while (n > 0) {
+            let len = Test.input();
+            let toks = Array.new(len);
+            let i = 0;
+            while (i < len) { let toks[i] = Test.input(); let i = i + 1; }
+            let x = Embed.forward(toks, len, tok, pos);
+            do Main.write(x);
+            do x.dispose();
+            do toks.dispose();
+            let n = n - 1;
+        }
+        return;
+    }
+
+    /** Reads a tensor from the test input: rows, cols, then the values row by row. */
+    function Tensor read() {
+        var int r, c, i, j;
+        var Tensor t;
+        let r = Test.input();
+        let c = Test.input();
+        let t = Tensor.new(r, c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do t.set(i, j, Test.input()); let j = j + 1; }
+            let i = i + 1;
+        }
+        return t;
+    }
+
+    /** Writes a tensor to the test output: rows, cols, then the values. */
+    function void write(Tensor t) {
+        var int r, c, i, j;
+        let r = t.rows();
+        let c = t.cols();
+        do Test.output(r);
+        do Test.output(c);
+        let i = 0;
+        while (i < r) {
+            let j = 0;
+            while (j < c) { do Test.output(t.get(i, j)); let j = j + 1; }
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Row i of t as a new 1 x cols tensor. */
+    function Tensor row(Tensor t, int i) {
+        var Tensor r;
+        var int j;
+        let r = Tensor.new(1, t.cols());
+        let j = 0;
+        while (j < t.cols()) { do r.set(0, j, t.get(i, j)); let j = j + 1; }
+        return r;
+    }
+}

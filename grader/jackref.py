@@ -5,7 +5,7 @@ field layout of the classes that several lessons share:
 
     Tensor     fields: rows, cols, data   (data: an Array of rows*cols words, row by row)
     Value      fields: data, grad, a, b, op, mark
-    Attention  fields: wq, wk, wv, wo, q, k, v, kc, vc
+    Attention  fields: wq, wk, wv, wo, q, k, v, kc, vc, t  (and the rest in jackref3)
 
 The grader uses these to compute expected results, and in place of a
 student's earlier function when that function is unfinished or broken.
@@ -150,4 +150,6 @@ def all_builtins():
     out.update(tensor_builtins())
     from .jackref2 import more_builtins
     out.update(more_builtins())
+    from .jackref3 import more_builtins as model_builtins
+    out.update(model_builtins())
     return out

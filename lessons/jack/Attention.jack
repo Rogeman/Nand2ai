@@ -1,0 +1,81 @@
+// This file is part of nand2AI, lessons 9.2 to 9.5.
+// File name: Attention.jack
+
+/**
+ * One causal attention head.
+ *
+ * Keep these fields, in this order (the course's reference functions use them):
+ *   wq, wk, wv, wo  the D x D weight tensors, given to new()
+ *   q, k, v         the last qkv() results (null before the first call)
+ *   kc, vc          the KV cache: two N x D tensors (N = 16 positions), made by new()
+ *   t               how many rows of kc and vc are filled
+ *
+ * Replace each "// TODO" body with your code. You may add helpers, but no more fields.
+ */
+class Attention {
+    field Tensor wq, wk, wv, wo;
+    field Tensor q, k, v;
+    field Tensor kc, vc;
+    field int t;
+
+    /** Lesson 9.2: keeps the weights (not copies), sets q, k, v to null, makes kc and vc
+     *  as 16 x D tensors (D = number of columns of aq) and sets t to 0. */
+    constructor Attention new(Tensor aq, Tensor ak, Tensor av, Tensor ao) {
+        // TODO lesson 9.2
+        return this;
+    }
+
+    /** Lesson 9.2: q = x wq, k = x wk, v = x wv (Tensor.matmul). Disposes the previous
+     *  q, k and v first, if there are any. */
+    method void qkv(Tensor x) {
+        // TODO lesson 9.2
+        return;
+    }
+
+    /** Lesson 9.2 */
+    method Tensor q() {
+        // TODO lesson 9.2
+        return null;
+    }
+
+    /** Lesson 9.2 */
+    method Tensor k() {
+        // TODO lesson 9.2
+        return null;
+    }
+
+    /** Lesson 9.2 */
+    method Tensor v() {
+        // TODO lesson 9.2
+        return null;
+    }
+
+    /** Lesson 9.3: a new n x n tensor: (q times the transpose of k), then scaled by 0.25
+     *  (Tensor.scale(64)), with every entry above the diagonal (j > i) set to -128.0 (-32768). */
+    method Tensor scores() {
+        // TODO lesson 9.3
+        return null;
+    }
+
+    /** Lesson 9.4: qkv(x), then the scores, then softmax: row i of the weights is the
+     *  softmax of the first i + 1 scores of row i, and 0 after them. Returns a new tensor
+     *  (weights times v) times wo. Disposes everything else it made. */
+    method Tensor forward(Tensor x) {
+        // TODO lesson 9.4
+        return null;
+    }
+
+    /** Lesson 9.5: empties the KV cache (t = 0). */
+    method void reset() {
+        // TODO lesson 9.5
+        return;
+    }
+
+    /** Lesson 9.5: x is one 1 x D row, the input at position t. Stores its key and value
+     *  in row t of kc and vc, adds 1 to t, and returns a new 1 x D tensor equal to row t
+     *  of what forward() would give for all the rows so far. */
+    method Tensor step(Tensor x) {
+        // TODO lesson 9.5
+        return null;
+    }
+}

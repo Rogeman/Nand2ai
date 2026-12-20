@@ -214,6 +214,58 @@ def check85(got, want, inp, label):
     return None
 
 
+# ---------------------------------------------------------------- module 9
+
+def c91(rng, public):
+    codes = [ord(c) for c in ".az AZ-'?0"] + ([] if public else [rng.randint(0, 127) for _ in range(30)])
+    toks = list(range(32))
+    if public:
+        tok = [[R.to_q88((t + j) / 16) for j in range(16)] for t in range(32)]
+        pos = [[R.to_q88(i / 4) if i == j else 0 for j in range(16)] for i in range(16)]
+        seqs = [[0, 3, 1, 20], [0], list(range(16))]
+    else:
+        tok, pos = rand_t(rng, 32, 16), rand_t(rng, 16, 16)
+        seqs = [[rng.randrange(32) for _ in range(rng.randint(1, 16))] for _ in range(4)]
+    inp = [len(codes)] + codes + [len(toks)] + toks + tensor_in(tok) + tensor_in(pos) + [len(seqs)]
+    for sq in seqs:
+        inp += [len(sq)] + sq
+    return [inp]
+
+
+def _att_weights(rng, public, d=16):
+    if public:
+        eye = [[256 if i == j else 0 for j in range(d)] for i in range(d)]
+        half = [[128 if i == j else 0 for j in range(d)] for i in range(d)]
+        return [eye, half, eye, eye]
+    return [rand_t(rng, d, d, -128, 128) for _ in range(4)]
+
+
+def _att_case(rng, public, lens):
+    W = _att_weights(rng, public)
+    xs = []
+    for n in lens:
+        if public:
+            xs.append([[R.to_q88(((i * 7 + j * 3) % 11 - 5) / 4) for j in range(16)] for i in range(n)])
+        else:
+            xs.append(rand_t(rng, n, 16, -512, 512))
+    return sum((tensor_in(w) for w in W), []) + [len(xs)] + sum((tensor_in(x) for x in xs), [])
+
+
+def c92(rng, public):
+    return [_att_case(rng, public, [3, 1] if public else [rng.randint(1, 16) for _ in range(3)])]
+
+
+def c94(rng, public):
+    return [_att_case(rng, public, [4, 16] if public else [4, 16, rng.randint(1, 15)])]
+
+
+def c95(rng, public):
+    return [_att_case(rng, public, [4, 16] if public else [16, rng.randint(1, 15)])]
+
+
+ATT_92 = ["Attention.new", "Attention.qkv", "Attention.q", "Attention.k", "Attention.v"]
+
+
 VALUE_81 = ["Value.new", "Value.const", "Value.data", "Value.grad", "Value.setData", "Value.setGrad",
             "Value.add", "Value.mul", "Value.step"]
 
@@ -225,6 +277,7 @@ def soft_lessons() -> list[Lesson]:
     M6 = "06-assembler-and-vm"
     M7 = "07-fixed-and-tensor"
     M8 = "08-autograd"
+    M9 = "09-attention"
     return [
         Lesson("6.1", "New mnemonics", f"{M6}/6.1-new-mnemonics", "soft",
                soft=SoftTest("assembler", ["AITest.asm", "AITest.hack"])),
@@ -264,4 +317,15 @@ def soft_lessons() -> list[Lesson]:
                soft=SoftTest("jack", [], {"owns": ["TrainXOR.run"], "cases": lambda rng, pub: [[]],
                                           "check": check85, "compare": False, "noblame": True,
                                           "limit": 200_000_000})),
+    ] + [
+        Lesson("9.1", "From characters to vectors", f"{M9}/9.1-from-characters-to-vectors", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Embed.token", "Embed.char", "Embed.forward"], "cases": c91})),
+        Lesson("9.2", "Queries, keys and values", f"{M9}/9.2-queries-keys-and-values", "soft",
+               soft=SoftTest("jack", [], {"owns": ATT_92, "cases": c92})),
+        Lesson("9.3", "Attention scores", f"{M9}/9.3-attention-scores", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Attention.scores"], "cases": c92})),
+        Lesson("9.4", "The full head", f"{M9}/9.4-the-full-head", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Attention.forward"], "cases": c94})),
+        Lesson("9.5", "The KV cache", f"{M9}/9.5-the-kv-cache", "soft",
+               soft=SoftTest("jack", [], {"owns": ["Attention.reset", "Attention.step"], "cases": c95})),
     ]
