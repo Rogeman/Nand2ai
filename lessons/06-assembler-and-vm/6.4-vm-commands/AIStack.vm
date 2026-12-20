@@ -1,0 +1,21 @@
+// nand2AI lesson 6.4: the new VM commands. Run without a bootstrap, SP = 256.
+push constant 384
+push constant 512
+fmul
+push constant 256
+neg
+relu
+push constant 768
+neg
+exp
+push constant 1024
+recip
+push constant 1024
+rsqrt
+rand
+rand
+push constant 300
+push constant 2
+sub
+relu
+add

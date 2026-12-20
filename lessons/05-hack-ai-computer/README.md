@@ -51,7 +51,7 @@ Prefix `10` (bits 15 and 14 = 1 and 0) is reserved: such instructions do nothing
 | 24577 | RNG: writing a value seeds the random-number generator |
 | 24578 | WADDR: weight ROM address register (read and write) |
 | 24579 | WDATA: reads WeightROM\[WADDR\] (read only) |
-| 24640 – 24703 | MXU: A at 24640, B at 24656, C at 24672, control at 24688 |
+| 24640 – 24703 | MXU: A at 24640, B at 24656, C at 24672, control at 24688 (write 1 fresh, 2 accumulate; read done) |
 | other addresses from 24576 up | read 0, writes ignored |
 
 ## Speed

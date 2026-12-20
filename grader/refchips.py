@@ -194,7 +194,9 @@ def matmul_tile(A, B):
 class MXUI(Instance):
     """Memory-like MXU: addresses 0-15 A, 16-31 B, 32-47 C (read only), 48 control.
 
-    Writing address 48 starts a multiply (when idle). done reads 1 when idle.
+    Writing address 48 starts a multiply (when idle): writing a value with bit 1
+    clear (such as 1) starts a fresh product; a value with bit 1 set (such as
+    2) adds the new product to the accumulators. done reads 1 when idle.
     The start clock plus 9 more clocks compute the tile; done rises after the
     10th clock. Reading 48 returns done.
     """
@@ -235,7 +237,7 @@ class MXUI(Instance):
             b = [self.B[4 * t + j] for j in range(4)]
         else:
             a, b = [0] * 4, [0] * 4
-        self.arr.clock(a + b + [int(start)])
+        self.arr.clock(a + b + [int(start and not (inp & 2))])
         if start:
             self.cnt = 9
         elif self.cnt > 0:

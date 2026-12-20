@@ -97,6 +97,10 @@ from .specs_hw import hw_lessons  # noqa: E402
 
 LESSONS += hw_lessons()
 
+from .specs_soft import soft_lessons  # noqa: E402
+
+LESSONS += soft_lessons()
+
 BY_ID = {l.id: l for l in LESSONS}
 
 # Which lesson produces each chip (to find a student's own earlier chips).

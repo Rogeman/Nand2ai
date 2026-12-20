@@ -269,13 +269,13 @@ def _arr_gen(rng):
     return seqs
 
 
-def mxu_tile(A, B, wait=10, read=True):
+def mxu_tile(A, B, wait=10, read=True, ctrl=1):
     steps = []
     for i in range(16):
         steps.append({"in": A[i // 4][i % 4], "load": 1, "address": i})
     for i in range(16):
         steps.append({"in": B[i // 4][i % 4], "load": 1, "address": 16 + i})
-    steps.append({"in": 1, "load": 1, "address": 48})
+    steps.append({"in": ctrl, "load": 1, "address": 48})
     for _ in range(wait - 1):
         steps.append({"in": 0, "load": 0, "address": 48})
     if read:
@@ -290,6 +290,8 @@ def _mxu_public():
     s = [{"in": 0, "load": 0, "address": 48}]
     s += mxu_tile(ident4(), B)
     s += mxu_tile(A, B, wait=12)
+    s += mxu_tile(B, A, ctrl=2)          # accumulate: C = A x B + B x A
+    s += mxu_tile(ident4(), ident4(), ctrl=3)  # accumulate again
     return s
 
 
@@ -300,7 +302,7 @@ def _mxu_gen(rng):
         for _ in range(2):
             A = [[small(rng) for _ in range(4)] for _ in range(4)]
             B = [[small(rng) for _ in range(4)] for _ in range(4)]
-            s += mxu_tile(A, B, wait=rng.randint(10, 12))
+            s += mxu_tile(A, B, wait=rng.randint(10, 12), ctrl=rng.choice([1, 1, 2, 3, 0x7FFD]))
         # read back the buffers, and a start while busy (ignored)
         s += [{"in": 0, "load": 0, "address": rng.randint(0, 31)} for _ in range(4)]
         s += mxu_tile(B, A, wait=3, read=False)
