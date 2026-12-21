@@ -2,6 +2,38 @@
 
 **Turn in:** `MatTile.asm`.
 
+## Background
+
+**The accelerator programming model.** Every program that uses an accelerator, from a CUDA kernel launch on a GPU to a TPU running a model, follows the same four steps:
+
+```
+   host memory                    device
+  ┌───────────┐   1. copy in    ┌───────────┐
+  │  A, B     │ ──────────────► │  buffers  │
+  │           │   2. start      │           │
+  │           │ ──────────────► │  compute  │
+  │           │   3. wait       │           │
+  │           │ ◄────────────── │  done?    │
+  │  C        │   4. copy out   │           │
+  │           │ ◄────────────── │  result   │
+  └───────────┘                 └───────────┘
+```
+
+In CUDA these steps have names: `cudaMemcpy` to the device, a kernel launch, `cudaDeviceSynchronize`, `cudaMemcpy` back. Your program is the bare-metal version of that sequence.
+
+**Where the time goes.** This lesson makes a point that dominates real AI systems engineering: the arithmetic is fast and the data movement is slow. Your MXU finishes 64 multiplications in 10 cycles, but moving 48 words through the CPU takes about 200 instructions. That's a 20× overhead. In real systems the ratio can be just as bad: a GPU can multiply far faster than data can cross the PCIe bus from the CPU, which is why models are loaded onto the GPU once and kept there.
+
+**Ways real systems fight it.**
+
+- **DMA (direct memory access):** a small engine that copies blocks of memory to and from the device without the CPU executing an instruction per word.
+- **Keeping data on the device:** if the output of one matrix product is the input of the next, leave it in the accelerator's memory instead of copying it back and forth.
+- **Overlapping:** copy the next tile in while the current one is computing (double buffering).
+- **Bigger local memories:** the TPU's 24 MB of on-chip buffer exists so that intermediate results rarely leave the chip.
+
+Your machine has none of these, which makes the cost visible. Lesson 7.5 uses the second trick in software.
+
+**Busy-waiting.** Step 3 is a loop that reads the control word until it says "done". This *busy-wait* or *polling loop* wastes cycles but is simple and predictable. Operating systems usually prefer interrupts, which let the CPU do something else, but for very short waits, like the MXU's 10 cycles, polling is actually the faster choice, and real drivers use it too.
+
 ## The idea
 
 Your first program for the accelerator. It does what every AI library does underneath: copy operands to the device, start it, wait, copy the result back.

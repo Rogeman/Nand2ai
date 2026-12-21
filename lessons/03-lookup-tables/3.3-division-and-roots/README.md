@@ -4,6 +4,31 @@
 
 **Allowed parts:** nand2tetris chips for the ROMs; nand2tetris chips and `RecipROM` for `RecipLUT`; nand2tetris chips and `RSqrtROM` for `RSqrtLUT`.
 
+## Background
+
+**Division is the awkward operation.** Adders take a few gates per bit, multipliers take n² cells, and dividers are worse still: the long-division algorithm decides one quotient bit at a time and can't easily be parallelised. Most hardware avoids dividing whenever it can. The standard trick is to compute the *reciprocal* 1/x once and then multiply by it, because multiplying is something the chip is already good at. Softmax does exactly this: one reciprocal of the sum, then a multiplication for every element.
+
+**Normalise, look up, denormalise.** This is the idea that makes floating point work, and you are about to build it by hand. Any positive number can be written as a *mantissa* in a fixed range times a power of two:
+
+```
+ x = 10.0  =  1.25 × 2³
+ 1/x       =  (1/1.25) × 2⁻³  =  0.8 × 2⁻³  =  0.1
+```
+
+So 1/x only needs a table of 1/m for m in \[1, 2), which is a small, gentle curve, plus a shift. Counting leading zeros finds the exponent; the shift by a constant amount is free wiring. 1/√x works the same way, except the exponent has to be even so that its square root is a whole power of two, which is why that lesson normalises in pairs of bits.
+
+```
+  x ──► [ find leading 1, shift left by s ] ──► mantissa ──► [ table ] ──► [ shift right ] ──► 1/x
+                         │                                                       ▲
+                         └──────────────────────── s ────────────────────────────┘
+```
+
+**Why 1/√x?** Normalisation layers (Module 10) divide a vector by its root-mean-square length to keep values in a healthy range. 1/√x is famous outside AI too: the "fast inverse square root" trick in the 1999 game *Quake III* used a bit-level hack plus one Newton step to compute it for 3D lighting. GPUs today have a dedicated reciprocal-square-root instruction (`rsqrt`) built on a small table plus refinement, just like your chip.
+
+**Shift stages.** Finding the leading 1 by testing 4, then 2, then 1 bit positions is a *logarithmic shifter* (also called a barrel shifter): each stage either shifts by a fixed power of two or doesn't. Three stages cover shifts from 0 to 7. CPUs use the same structure for their variable shift instructions.
+
+**Good enough is the goal.** The table gives a few units of error in the last place. For normalisation and softmax that is invisible next to the model's own approximations, and it's the same trade real accelerators make.
+
 ## The idea
 
 Softmax divides by a sum, and RMSNorm (Module 10) divides by a square root. A direct table over the whole Q8.8 range would need 32,768 entries. Floating-point hardware has a better trick: **normalise** first. Shift the input left until its leading 1 sits in a fixed place, look up the function of that mantissa in a small table, and undo the shift on the output. Shifting by s multiplies by 2ˢ, and

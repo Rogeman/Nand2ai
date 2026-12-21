@@ -4,6 +4,28 @@
 
 **Allowed parts in generated chips:** nand2tetris chips.
 
+## Background
+
+**Not everything is multiply and add.** A neural network is mostly dot products, but a few steps need functions that are hard to build from adders: eˣ for softmax, 1/x to divide by a sum, 1/√x for normalisation. Computing them exactly takes many cycles (think of the long division you learned at school, or a series like eˣ = 1 + x + x²/2 + …). Hardware designers have a much older trick: **compute the answers in advance and store them**.
+
+**A ROM is a frozen function.** A read-only memory takes an address and returns the word stored there. If entry i holds f(i), then reading the ROM *is* evaluating f, in one step, with no arithmetic at all. Mathematicians did the same thing for centuries with printed tables of logarithms and sines.
+
+```
+ address (n bits) ──► ┌───────────────┐
+                      │ entry 0: f(0) │
+                      │ entry 1: f(1) │──► out = f(address)
+                      │     ...       │
+                      └───────────────┘
+```
+
+Inside, a ROM is just a multiplexer tree: the address bits steer the choice and the leaves are constants wired to `true` and `false`. A real chip burns those constants into silicon (a *mask ROM*) or into a small memory that is loaded at start-up.
+
+**The cost is size.** A table with n address bits has 2ⁿ entries, so every extra bit of input precision doubles the table. A 16-bit input would need 65,536 entries; an 8-bit one needs 256. Much of the cleverness in this module is about getting accurate answers from small tables, by shrinking the input range first (lessons 3.2 and 3.3).
+
+**Generators, not hand wiring.** No one types 256 constants into HDL by hand. Real hardware teams write scripts that generate repetitive hardware: ROM contents, multiplier trees, register files. Hardware description languages like Verilog and Chisel have whole generator features for this. Your `lutgen.py` is the same idea in miniature, and it is a good habit: the table formula lives in one readable place, and the HDL is a by-product.
+
+**Where real AI chips use tables.** GPUs have special function units that use small tables plus a little interpolation for exp, log, sin and reciprocal square root. Many NPUs implement activation functions such as GELU or sigmoid with lookup tables, because they are cheap and fast. You'll build three of them in the next two lessons.
+
 ## The idea
 
 A ROM with 2ⁿ entries is a multiplexer tree whose leaves are constants. For 8 entries it is one `Mux8Way16`; for 64 entries, eight `Mux8Way16`s feeding a ninth; and so on. The address bits choose the path: the low bits pick within the first level of multiplexers, the next bits pick among their outputs.

@@ -4,6 +4,28 @@
 
 **Allowed parts:** nand2tetris chips (including `ARegister`, `DRegister`, `PC`), your Module 1 to 3 chips, `AIDecode` and `ALUAI`.
 
+## Background
+
+**The fetch-execute cycle, extended.** Recall how the Hack CPU works: each clock it reads the instruction the PC points to, decodes it, computes with the ALU, writes the result to A, D or memory, and decides where the PC goes next. Hack-AI doesn't change that loop at all. The new instructions are decoded differently and computed by a different part of the ALU, but they write and jump through exactly the same paths. This is the cheapest way to extend a CPU, and it's how most real ISA extensions work.
+
+```
+          ┌────────────── instruction ──────────────┐
+          ▼                                         │
+     AIDecode ──► control ──► ALUAI ──► A / D / M   │
+                               ▲  ▲                 │
+                         LFSR ─┘  └─ A, D, M        │
+                                                    │
+     PC ◄── jump logic ◄── zr, ng ───────────────── ROM
+```
+
+**Instructions with side effects.** RAND is different from every other instruction: executing it changes hidden state (it steps the LFSR), so two identical RAND instructions return different values. Real CPUs have such instructions too, for example x86's `RDRAND`, which reads a hardware random-number generator, and `RDTSC`, which reads a cycle counter. They complicate things for compilers, which normally assume that the same calculation gives the same answer.
+
+**Reset and seeding.** On reset, every piece of state needs a known value, or the machine's behaviour would depend on whatever was left in its flip-flops. The PC goes to 0, and the LFSR gets a fixed seed. Software can change the seed by writing to a special address, a small example of a CPU-internal device controlled through the memory map. Fixed reset values are also what make the machine *deterministic*: the same program from reset always produces the same output, random numbers included, which is what the graders rely on.
+
+**Scalar versus matrix.** Notice what got wired *into* the CPU and what didn't. Scalar operations that take one cycle (FMUL, RELU, EXP) became instructions. The matrix unit, which takes ten cycles and has its own buffers, stays outside as a device (next lesson). Real systems draw the same line: CPUs get vector and small matrix instructions, while big matrix engines like GPUs and TPUs sit outside and are driven by commands.
+
+**Compatibility is testable.** The grader reruns the original CPU tests. That is how real chip companies work too: huge suites of old programs must still give bit-identical results on every new processor.
+
 ## The idea
 
 Start from your nand2tetris `CPU.hdl`; `CPUAI` has exactly the same pins. Then make three changes.

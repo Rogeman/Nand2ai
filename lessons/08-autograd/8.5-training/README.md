@@ -2,6 +2,32 @@
 
 **Turn in:** `TrainXOR.run` in [`lessons/jack/TrainXOR.jack`](../../jack/TrainXOR.jack).
 
+## Background
+
+**Gradient descent.** Training is an optimisation problem: find the parameters that make the loss smallest. Gradient descent solves it by repeatedly taking a small step downhill:
+
+```
+ p ← p − lr × ∂L/∂p          for every parameter p
+```
+
+Picture the loss as a landscape over all possible parameter values; the gradient points uphill, so you step the other way. The **learning rate** (lr) sets the step size: too small and training crawls, too large and it overshoots the valley and bounces around or blows up. Choosing it is one of the most important practical decisions in training any model.
+
+```
+  loss
+   │╲
+   │ ╲         ╱
+   │  ╲  •    ╱
+   │   ╲  •  ╱       each step moves downhill
+   │    ╲__•╱        by lr × slope
+   └──────────────── parameter
+```
+
+**Epochs, batches and real optimisers.** One pass through the training data is an *epoch*. Here the whole dataset is four examples, so every step uses all of them. Real datasets are huge, so each step uses a random *mini-batch* (stochastic gradient descent). Modern training uses smarter update rules too, such as Adam, which keeps a running average of past gradients for each parameter. All of them are refinements of the same simple update.
+
+**Precision: why training is harder than inference.** Inference can run in 8 or even 4 bits, but training is usually done in 32-bit or mixed precision. The reason shows up clearly in Q8.8: the update lr × grad is often much smaller than one step of the number format (1/256), and rounds to zero, so the parameter never moves. Real systems handle this with higher-precision "master weights", loss scaling, and the stochastic rounding mentioned in lesson 2.3. Watching your network train in 16-bit fixed point, and noticing where it stalls, is the clearest way to understand why.
+
+**Learning on your own chip.** When this lesson passes, a network you designed, running on a computer you built from NAND gates, will have learned a function nobody programmed into it. That's the core idea of machine learning, at the smallest scale where it's still real. The rest of the course scales it up: the transformer in Modules 9–10 is trained the same way (on a PC, in Module 11), and then runs on your chip.
+
 ## The idea
 
 Training is a loop around what you've built:

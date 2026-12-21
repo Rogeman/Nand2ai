@@ -2,6 +2,29 @@
 
 **Turn in:** `Tensor.matmul` in [`lessons/jack/Tensor.jack`](../../jack/Tensor.jack), as a plain loop.
 
+## Background
+
+**The matrix product, the operation that matters.** If you profile any neural network, nearly all of its time goes into matrix products. The basic algorithm is three nested loops:
+
+```
+ for i in rows of A:
+     for j in columns of B:
+         acc ← 0
+         for k in inner dimension:
+             acc ← acc + A[i][k] · B[k][j]
+         C[i][j] ← round(acc)
+```
+
+That's m·n·k multiply-adds. For our largest product, 16 × 64 times 64 × 16, it's 16,384 of them. For one layer of a large language model it's billions.
+
+**Bit-exact reproducibility.** The demanding part of this lesson is that the software must agree with the hardware *exactly*, not approximately. That's because the next lesson swaps in the MXU, and everything built on top must not be able to tell the difference. Real AI systems face the same issue: switching from one kernel to another, or from CPU to GPU, can change the last bits of results, because floating-point addition isn't associative and different kernels add in different orders. Libraries offer "deterministic" modes precisely so that results can be reproduced bit for bit, and test suites compare new kernels against a reference implementation.
+
+**Multi-word arithmetic.** With only 16-bit integers, a 32-bit accumulator has to be built from two words, with carries handled by hand. It's exactly the same thing your `Add32` chip did in Module 1, and the same thing "bignum" libraries do for numbers with thousands of digits: split into machine-sized pieces, multiply the pieces, add with carries. The unsigned-comparison trick for detecting a carry is a classic of low-level programming in languages that only have signed integers, like Java.
+
+**The reference implementation.** In real projects, a slow, obviously correct implementation is extremely valuable: it's the ground truth that faster versions are tested against. NumPy's results are used this way to check GPU kernels. Your software `matmul` plays that role here, before the fast version replaces it.
+
+**Why it's slow.** Count the VM commands per multiply-add and you'll find dozens: splitting into bytes, four partial products, carries. Multiplied by 16,384, that's millions of commands for one matrix product. This is what CPUs without good multiply hardware face, and it's precisely the gap that accelerators exist to close.
+
 ## The idea
 
 C = A × B, with C\[i\]\[j\] = Σₖ A\[i\]\[k\] · B\[k\]\[j\]. The loop is easy; the arithmetic isn't. Your result must equal the MXU's **bit for bit**, because lesson 7.5 replaces this loop with the MXU and everything after it must not notice. The MXU adds the exact 32-bit products and rounds once at the end (`Round32to16`: add 0x80, take bits 8 to 23, saturate). Summing `Fixed.mul` products instead rounds every term down and drifts. So this lesson is Module 2's MAC, in software, with only 16-bit ints.
