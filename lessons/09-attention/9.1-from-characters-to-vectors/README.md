@@ -2,6 +2,30 @@
 
 **Turn in:** `Embed.jack` in [`lessons/jack/`](../../jack/Embed.jack).
 
+## Background
+
+**From hand-built nets to language.** Module 8 trained small networks on numbers. Language models do the same thing on text: given the characters so far, predict the next one. To do arithmetic on text, the text has to become numbers first, in two steps.
+
+**Tokenization.** First, cut the text into pieces from a fixed vocabulary and number them. Your model uses single characters, so the vocabulary is tiny (V = 32). Real LLMs use *subword* tokens learned with algorithms like byte-pair encoding (BPE): common words become one token, rare words split into pieces, and the vocabulary has 30,000 to 200,000 entries. GPT-2's tokenizer has 50,257. The trade-off is the same one you see here: a bigger vocabulary makes sequences shorter but the tables bigger.
+
+**Embeddings: a learned lookup table.** A token number like 5 carries no meaning on its own: "e" is not "five times" anything. So each token gets a row of D learned numbers, its **embedding**. During training, tokens that behave alike drift towards similar vectors. In word-level models this is famous for producing geometry like *king − man + woman ≈ queen*. Note that the lookup is not a matrix product at all, just reading a row; that's why embedding tables in real models can be huge (GPT-3's is 50,257 × 12,288) and still cheap to use.
+
+```
+ token 3 ─► tok ┌─────────────┐
+                │ row 0       │
+                │ row 1       │
+                │ row 2       │
+                │ row 3  ◄────┼── this row is the vector
+                │ ...         │
+                └─────────────┘
+```
+
+**Why position must be added.** The attention you'll build next compares every position with every other, and it treats them as a *set*: shuffle the inputs and you get the same results, shuffled. Without help, "dog" and "god" would be the same bag of letters. The fix is to give every position its own vector and add it in. The original Transformer (Vaswani et al., 2017) used fixed sine and cosine waves of different frequencies; GPT-2 used a learned table like yours; most modern LLMs use *rotary* position embeddings (RoPE), which rotate the query and key vectors by an angle that depends on the position. All three answer the same question: how does the model know where each token is?
+
+**Why adding is enough.** Adding two vectors seems to mix them up beyond recovery, but in 16 (or 12,288) dimensions there's plenty of room: training learns to keep "which character" and "which position" in largely separate directions, and later layers can read either one out.
+
+**The context window.** Your position table has N = 16 rows, so the model can't look at more than 16 characters. That limit is the **context window**, and it's the same idea as the "128K context" figures quoted for real models.
+
 ## The idea
 
 A model can't do arithmetic on letters, so each character first becomes a **token**, a small integer:
