@@ -2,6 +2,27 @@
 
 **Turn in:** `Model.jack` in [`lessons/jack/`](../../jack/Model.jack).
 
+## Background
+
+**From vectors back to characters.** After the last block, each position holds a D-dimensional vector that should encode "what comes next". To turn it into a prediction, it's compared with every token's embedding by a dot product, giving one **logit** per token. Softmax over the logits gives probabilities; training (Module 11) will push the probability of the correct next character up.
+
+```
+ h (1 × 16) · tokᵀ (16 × 32) = logits (1 × 32)
+                                 '.'  a   b  ...  '
+                               [ 0.1 2.3 -0.4 ... -1.2 ]
+                                      ▲ most likely next: 'a'
+```
+
+**Weight tying.** Using the input embedding table as the output layer was proposed by Press and Wolf (2017) and used in GPT-2 and many others. Besides saving parameters (a lot of them when the vocabulary has 50,000 tokens), it makes sense: a token that's easy to predict in some context should look like that context's vector. Some larger models untie the two again, trading memory for flexibility.
+
+**Weights as a separate memory.** Your model reads its 3,968 parameters from a weight ROM, separate from data RAM. Real accelerators make the same split: weights are loaded once into high-bandwidth memory (HBM) or on-chip SRAM, and a large part of chip design is about moving them to the matrix units fast enough. A model file like `.safetensors` or GGUF is exactly what your address table is: a contract saying which tensor sits where, in what shape and order.
+
+**Counting parameters.** Your model: embeddings 512 + 256, attention 4 × 256, FFN 1,024 + 64 + 1,024 + 16, gains 3 × 16, for 3,968. GPT-2 small has 124 million, Llama 3 8B has 8 billion, built from exactly the same kinds of pieces. The jump from your model to theirs is mostly more blocks, wider vectors, more heads and a bigger vocabulary.
+
+**Two ways to run.** `forward` processes a whole sequence at once (what training and prompt prefill use); `step` adds one token using the KV cache (what generation uses). Requiring both to agree bit for bit is how you know the cache is correct, the same check inference engines run when they test a new kernel.
+
+**What's missing: learning.** With random weights, this model produces gibberish. Everything you built is the *inference* path. Module 11 trains the weights off-line in NumPy, and Module 12 brings them back to Hack-AI.
+
 ## The idea
 
 The last piece turns the block's output back into a prediction. After a final RMSNorm (gains gf), each row is compared with every token's embedding: logits = h · tokᵀ, one score per token, 32 per position. This re-use of the embedding table as the output layer is called **weight tying**. It saves 512 parameters, and it means "the next character looks like this vector" in both directions.
