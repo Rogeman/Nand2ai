@@ -21,7 +21,7 @@
 
 **One head, many heads.** What you're building is one **attention head**. Real Transformers run many heads side by side (GPT-2 small has 12 per layer), each with its own W_Q, W_K, W_V, so different heads can track different relationships: one follows the previous character, another the start of the word. Their outputs are joined and projected together. Your model has one head, which keeps the code small without changing the idea.
 
-**Where the time goes.** These projections are plain matrix products, exactly the kind of work your systolic array from Module 5 was built for, and the same is true at scale: the Q, K, V and output projections (plus the MLP you'll meet in Module 10) are most of the arithmetic in an LLM, which is why accelerators are judged on matrix-multiply throughput.
+**Where the time goes.** These projections are plain matrix products, exactly the kind of work your systolic array from Module 4 was built for, and the same is true at scale: the Q, K, V and output projections (plus the MLP you'll meet in Module 10) are most of the arithmetic in an LLM, which is why accelerators are judged on matrix-multiply throughput.
 
 **Memory you'll need later.** The KV cache made here holds keys and values for up to 16 positions. You won't use it until lesson 9.5, but in real LLM serving this cache is a central concern: for long contexts and many users it can take more memory than the model weights themselves.
 
