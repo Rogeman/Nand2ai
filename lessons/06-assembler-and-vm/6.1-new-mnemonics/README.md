@@ -2,6 +2,25 @@
 
 **Turn in:** your assembler, extended for Hack-AI, set as `"assembler"` in `toolchain.json` (see the [module README](../README.md)).
 
+## Background
+
+**Hardware nobody can use.** At the end of Part I your computer can multiply in fixed point, compute eˣ and drive a matrix unit, but only if someone writes the raw 16-bit instruction words by hand. Every new piece of hardware goes through this stage. When a chip company adds instructions, the very first software work is teaching the *assembler* (and the disassembler and debugger) to understand them; compilers and libraries come later.
+
+**What an assembler really does.** An assembler is a translator between two notations for the same thing: mnemonics humans can read (`D=EXP(D)`) and the bit patterns the hardware decodes (`1100001010010000`). It also resolves *symbols*, turning names like `LOOP` or `WDATA` into numbers, so programmers don't have to keep track of addresses. Because the mapping from mnemonic to bits is a fixed table, extending it is mostly a matter of adding rows.
+
+```
+  D=EXP(D)     ──►  dest = D   (010)
+                    comp = EXP(D)  ──► 110 0 00 1 010
+                    jump = none (000)
+               ──►  110 0 00 1 010 010 000
+```
+
+**Predefined symbols as documentation.** Names like `WADDR` and `MXU_CTRL` exist only in the assembler, not in hardware. They're a contract with the programmer: "the weight port lives here". If the memory map ever changed, programs written with symbols would only need re-assembling. Real toolchains do the same with header files and linker scripts that describe each chip's registers.
+
+**Real-world parallels.** When Intel added AVX-512 or Arm added its matrix extension, the GNU and LLVM assemblers got new instruction tables first, then compilers learned to emit them, and only after that did libraries start to use them. Each layer only has to understand the layer directly below it, which is the main lesson of nand2tetris and of this module.
+
+**Testing a translator.** The grader compares your output with known-good machine code, bit for bit, and also tries randomly generated programs. This *differential testing* (compare two implementations on many inputs) is how real compiler and assembler bugs are found.
+
 ## The idea
 
 Your nand2tetris assembler translates `D=D+M` into `1111000010010000`. Teach it the AI instructions, using the format from [Module 5](../../05-hack-ai-computer/README.md):
