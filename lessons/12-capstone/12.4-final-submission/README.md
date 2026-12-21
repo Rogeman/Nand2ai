@@ -2,6 +2,33 @@
 
 **Turn in:** your Jack OS in [`os/`](os/), plus everything you've already built.
 
+## Background
+
+**The whole stack.** This lesson runs every layer you built, from the bottom up:
+
+```
+ names invented on screen          ← 12.1–12.3 decoding and sampling
+ Transformer model in Jack         ← Modules 9–10
+ Tensor / Fixed libraries          ← Module 7
+ your compiler, VM translator,     ← Module 6 + nand2tetris
+   assembler, OS
+ Hack-AI instruction set           ← Modules 5–6
+ CPU + MXU (systolic array)        ← Modules 4–5
+ MAC, LUTs, LFSR, Q8.8 arithmetic  ← Modules 1–3
+ NAND gates                        ← nand2tetris
+ trained, quantized weights        ← Module 11 (built off-line)
+```
+
+Real AI systems have exactly these layers: silicon designed around matrix multiplication, an instruction set with AI extensions, compilers (XLA, Triton, TensorRT) that map models to it, libraries of tensor kernels, the model, and a decoding loop on top. Each layer is built by different teams, and the contract between them is what makes it work.
+
+**Why the grader uses *your* tools.** Every layer must be correct on its own *and* agree with the layers above and below. A compiler that's slightly wrong may pass its own tests and still break the final program. Building the final program entirely with your own toolchain is the integration test that checks those contracts. Real chip companies do the same: before tape-out, the real software stack is run on a simulation of the chip.
+
+**Code size.** The 32K-word ROM is a hard limit, and fitting a Transformer, an OS and libraries into it forces the same trade-offs real compilers face for embedded devices and AI accelerators: sharing code instead of inlining, special-casing common instructions, removing unreachable functions (*dead-code elimination*). On-device AI on phones and microcontrollers deals with tight memory budgets all the time.
+
+**Speed, honestly.** About 60 million cycles per character sounds like a lot, and it is. Most of it goes to software multiplication and to moving data to and from the MXU, the same bottleneck as the memory wall from Module 4. Real accelerators win by keeping data on the chip, multiplying in hardware at every stage and running thousands of MACs in parallel. Your machine shows *why* those choices matter, because you can see where every cycle goes.
+
+**What you've built.** From NAND to a machine that writes, every step is yours and every step is understandable. Real LLMs are vastly bigger, but they are not different in kind: more layers, wider vectors, more data and far more hardware, built from the same pieces you now know from the inside.
+
 ## The idea
 
 This is the end of the road: no more simulators standing in for your work. The grader:
