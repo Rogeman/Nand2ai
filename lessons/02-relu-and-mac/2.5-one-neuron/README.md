@@ -4,6 +4,25 @@
 
 **Allowed parts:** nand2tetris chips, your Module 1 chips and your other Module 2 chips.
 
+## Background
+
+**Hardware that follows a script.** A MAC on its own just adds whatever it is given. To compute a neuron, something has to say "start a new sum now", "feed in pair 1, 2, 3", "now the result is ready". That something is a tiny **controller**: a counter plus a little logic that turns the count into control signals. It is the same idea as the CPU's program counter in nand2tetris, in miniature.
+
+```
+            ┌──────────┐ clear, en  ┌───────┐  acc  ┌─────────┐   ┌──────┐
+ start ────►│ counter  ├───────────►│  MAC  ├──────►│ + bias  ├──►│ ReLU ├──► out
+            │ 0..4     ├──► done    └───────┘       │ round   │   └──────┘
+            └──────────┘                            └─────────┘
+```
+
+Splitting a design into a **datapath** (the parts that compute: multiplier, adder, register) and a **control unit** (the parts that decide what the datapath does each cycle) is the standard way hardware is organised, from this neuron up to a full GPU.
+
+**The bias.** The bias lets a neuron shift its threshold: with a large negative bias it only fires when the weighted inputs are strongly positive. Geometrically, weights tilt the neuron's dividing line and the bias moves it away from the origin. It is learned just like the weights.
+
+**Handshakes.** The `done` signal is a simple *handshake*: the circuit tells whoever is waiting that the output is valid. Real accelerators are full of these valid/ready signals, because different parts of a chip work at different speeds and need to know when data is actually there.
+
+**Where this goes.** You now have a complete neuron in hardware, and it is honestly what real neurons in a chip boil down to. Everything after this is about doing more of them at once (Module 4), controlling them from software (Modules 5 and 6), and finding good weights (Modules 8 and 11). A model with 3,968 parameters, like the one at the end of this course, is a few hundred of these neurons, wired together in a particular pattern.
+
 ## The idea
 
 A neuron with four inputs computes

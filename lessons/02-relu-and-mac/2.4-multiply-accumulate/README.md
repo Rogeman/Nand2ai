@@ -4,6 +4,26 @@
 
 **Allowed parts:** nand2tetris chips, your Module 1 chips, `Register32` and `Round32to16`.
 
+## Background
+
+**The heart of every AI chip.** Strip away the marketing and a modern AI accelerator is an array of multiply-accumulate (MAC) units with memory around it. Chip specifications are quoted in MACs (or FLOPs, which count each MAC as two operations) per second: a phone NPU does trillions, a data-centre GPU does over a thousand trillion. Every one of those operations is the circuit you build in this lesson.
+
+```
+          a ──┐
+              ├─► [ × ] ──► [ + ] ──► [ acc register ] ──┬──► out
+          b ──┘               ▲                          │
+                              └──────────────────────────┘
+                                  (feedback each clock)
+```
+
+**Why the dot product is everything.** A neuron's sum is a dot product. A layer of neurons is many dot products sharing the same input: a matrix-vector product. A batch of inputs makes it a matrix-matrix product. Attention (Module 9) is built from matrix products. Convolutions in image networks can be rewritten as matrix products. So "make AI fast" reduces almost entirely to "do dot products fast", and a dot product is a MAC repeated n times.
+
+**Space versus time.** You can compute a 4-term dot product with four multipliers and an adder tree in one cycle, or with one MAC over four cycles. This lesson takes the second route: minimum hardware, one product per clock. Module 4's systolic array takes the first route to the extreme, with sixteen MACs working at once. Real chips pick a point on this trade-off depending on how much area and power they can afford.
+
+**Why accumulators are wide.** The intermediate sums of a dot product can be much larger than either the inputs or the final answer, as the 100 + 100 − 90 example shows. If the accumulator is too narrow, overflow in the middle ruins the result even when the final answer would fit. Real int8 hardware therefore accumulates in int32: wide enough that thousands of products can be added without overflow. Floating-point chips do the same thing, multiplying in bf16 or fp8 but accumulating in fp32.
+
+**Fusing operations.** Doing the multiply and add as one unit, without rounding in between, is so useful that CPUs have a dedicated *fused multiply-add* instruction (FMA). Your MAC is the fixed-point version of the same idea.
+
 ## The idea
 
 A dot product x · w = x₀w₀ + x₁w₁ + … is the only thing a neural network really does, billions of times. Hardware does it with a multiply-accumulate unit: one multiplier, one adder and one register, used once per clock.
