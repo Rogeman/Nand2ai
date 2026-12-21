@@ -4,6 +4,37 @@
 
 **Allowed parts:** nand2tetris chips and `PE`.
 
+## Background
+
+**Matrix multiplication, as a picture.** Element C\[i\]\[j\] of a product is the dot product of row i of A with column j of B:
+
+```
+          B
+       ┌─────┐
+       │  ┃  │  column j
+       │  ┃  │
+       └─────┘
+  A                C
+┌─────┐         ┌─────┐
+│━━━━━│ row i → │  ●  │  C[i][j] = Σₖ A[i][k]·B[k][j]
+└─────┘         └─────┘
+```
+
+The systolic grid lays this picture out in space: PE(i, j) sits exactly where C\[i\]\[j\] belongs, row i of A flows along its row from the left and column j of B flows down its column from the top. Each PE only ever has to compute its own dot product.
+
+**Timing is everything.** The catch is that data takes one clock to hop from a PE to its neighbour. If all rows of A started at the same moment, PE(1, 1) would receive A's k-th element one clock before B's k-th element, and it would multiply the wrong pairs. The fix is to *skew* the inputs: start row i, and column j, a few clocks late, so that matching pairs arrive together. Draw the inputs as a table over time and you get a diagonal wavefront moving through the grid:
+
+```
+ clock 1:  ● · ·     clock 2:  ● ● ·     clock 3:  ● ● ●
+           · · ·               ● · ·               ● ● ·
+           · · ·               · · ·               ● · ·
+       (PEs doing useful work, for a 3 × 3 grid)
+```
+
+**Pipeline fill and drain.** At the start only the corner PE is busy, and at the end only the opposite corner is: the array *fills* and *drains*, like a pipeline. An n × n array takes 3n − 2 clocks for one product, of which only n carry new data. Real chips hide this by starting the next matrix while the previous one drains, so in steady state every PE does useful work every clock.
+
+**Thinking in time and space at once.** This is the hardest new skill in Module 4: reasoning about where every value is on every clock. Hardware designers draw exactly the kind of table you see in this lesson; it is worth drawing it yourself for the 2 × 2 grid before writing any HDL.
+
 ## The idea
 
 Wire four PEs in a square. Row i of A enters from the left on `aᵢ`; column j of B enters from the top on `bⱼ`. PE(i, j) is in row i, column j, and its output is `cij`.

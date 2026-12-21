@@ -4,6 +4,31 @@
 
 **Allowed parts:** nand2tetris chips and your Module 4 chips.
 
+## Background
+
+**An accelerator is more than its array.** The systolic array does the arithmetic, but on its own it is useless: something has to store the input tiles, feed them in at the right time, signal when the result is ready, and let a processor read it back. In a real accelerator this "everything else" takes as much design effort as the array itself. It includes on-chip buffers (the TPU had 24 MB of them), sequencers, and interfaces to the host processor.
+
+```
+            ┌──────────────────── MXU ─────────────────────┐
+  address ─►│  A buffer ──┐                                │
+  in      ─►│  B buffer ──┼─► sequencer ─► Skew ─► 4×4 ─► C │──► out
+  load    ─►│  control ───┘    (counter)          array    │
+            └──────────────────────────────────────────────┘
+```
+
+**Memory-mapped I/O.** The MXU talks to the outside world the way nand2tetris's screen and keyboard do: it looks like a block of memory. Writing to certain addresses fills its buffers, writing to a control address starts it, reading another address tells you whether it's done. This is called *memory-mapped I/O*, and it is how real CPUs talk to most devices, from network cards to GPUs. The advantage is that the CPU needs no new instructions to drive the accelerator; ordinary loads and stores are enough.
+
+**Start, poll, read.** The protocol (write the inputs, write "go", wait until `done`, read the result) is the basic pattern of every accelerator. The CPU waiting by reading `done` again and again is called **polling**. Real systems often use *interrupts* instead, so the CPU can do other work while waiting, but polling is simpler and it's what your software will do in Module 6.
+
+**Accumulate mode and tiling.** The accumulate option is what lets a 4 × 4 array multiply matrices of any size. A product with inner dimension 8 is the sum of two 4 × 4 products:
+
+```
+ C = [X₀ X₁] × [Y₀]  =  X₀·Y₀  +  X₁·Y₁
+               [Y₁]
+```
+
+Run the first one fresh and the second one with accumulate, and the 32-bit accumulators add them up exactly, with a single rounding at the end, just as lesson 2.3 recommended. Real accelerators and their software libraries spend enormous effort on this tiling: choosing tile sizes and orders so that each number is fetched from slow memory as few times as possible. Module 7 does it in Jack.
+
 ## The idea
 
 The array needs a controller before a CPU can use it: somewhere to put the two input tiles, a sequencer that feeds them in column by column, a way to start it and a way to know it's finished. Google's TPU calls this whole unit the MXU (matrix multiply unit). Yours has a memory-like interface, so in Module 5 it can sit in the Hack memory map next to the screen and keyboard.
